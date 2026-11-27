@@ -1,0 +1,86 @@
+================================================================================
+1. SECTION 1 BENCHMARK (3-Qubit Heisenberg Spin Chain, beta = 1.0)
+================================================================================
+H spectrum: [-4.5 -3.5 -0.5  0.5  0.5  1.5  2.5  3.5]
+Top-5 Gibbs weights: [0.712557 0.262135 0.013051 0.004801 0.004801]
+  K=1: T_1 = 0.287443
+  K=2: T_2 = 0.025308
+  K=3: T_3 = 0.012257
+  K=4: T_4 = 0.007456
+
+================================================================================
+2. SECTION 2: FINITE-D PURITY TIGHTENING (Prop 2.1 & Remark 2.2)
+================================================================================
+Prop 2.1 on Heisenberg (d=8, K=1, p=0.5767): tight=0.2463 (naive 1-sqrt(p)=0.2406)
+Sharpness verified on two-plateau spectrum (d=8, K=2, p=0.25): r = 0.316987
+Remark 2.2 (m=17, K=1, p=0.5): exact gain=4.628e-07, O(1/d) term=4.628e-07
+Remark 2.2 (m=10, K=2, p=0.25): exact gain=1.188e-04, O(1/d) term=1.185e-04
+
+================================================================================
+3. SECTION 3: RENYI-n, TABLE 1, 8-CNOT tilde_U3 & 4-CNOT CHECK
+================================================================================
+Table 1 (Heisenberg, K=1, eps=0.15; continuous ratios & integer copies at nu=0.05):
+  n=2: p_n=0.5767, t_1n=0.7225, gamma_n=0.1458, r>=0.2406 (83.7%) | Hoeff=1.00, Uncond=1.00, Oracle=1.00, Unified=1.00, copies(nu=0.05)=2254
+  n=3: p_n=0.3798, t_1n=0.6141, gamma_n=0.2343, r>=0.2758 (96.0%) | Hoeff=0.33, Uncond=0.34, Oracle=0.49, Unified=0.33, copies(nu=0.05)=738
+  n=4: p_n=0.2625, t_1n=0.5220, gamma_n=0.2595, r>=0.2842 (98.9%) | Hoeff=0.63, Uncond=0.65, Oracle=0.60, Unified=0.63, copies(nu=0.05)=1424
+  n=5: p_n=0.1849, t_1n=0.4437, gamma_n=0.2588, r>=0.2865 (99.7%) | Hoeff=0.65, Uncond=0.48, Oracle=0.71, Unified=0.51, copies(nu=0.05)=1150
+  n=6: p_n=0.1312, t_1n=0.3771, gamma_n=0.2459, r>=0.2871 (99.9%) | Hoeff=1.05, Uncond=1.09, Oracle=0.94, Unified=1.05, copies(nu=0.05)=2382
+
+Prop 3.3 (9-CNOT U3, 8-CNOT tilde_U3, G1=1/36, 2-CNOT Weyl synthesis & Z^(3)): EXACT MATCH
+tilde_U3 Destructive Simulation (m=2, n=3): E[Y]=0.336645 (true 0.336645), Var[Y]=0.554993 (true 0.554993)
+
+Remark 3.4: Testing 4-CNOT c_3-only diagonalization (Levenberg-Marquardt)...
+  Best 4-CNOT topology: CN12 -> CN31 -> CN23 -> CN12
+  Off-diagonal Frobenius residual ||U4 c3 U4^dag - diag||_F = 2.716e-15
+  [PASS] Exact 4-CNOT c3 diagonalization! Eigenspace dims=[4, 2, 2], ||U4 Z^(3) U4^dag - diag||_F = 1.4229
+  4-CNOT Destructive Simulation (m=2, n=3): E[Y]=0.336645 (true 0.336645), Var[Y]=0.554993 (true 0.554993)
+
+Remark 3.5 Noise thresholds (<10% bias at m=100):
+  8-CNOT tilde_U3 (800 CNOTs): 8.62e-05 -- 1.32e-04
+  4-CNOT c3-only  (400 CNOTs): 1.72e-04 -- 2.63e-04
+
+Efficiency criterion 3*sqrt(6)/8 = 0.9186; Heisenberg eps->0: g3/g2=1.465, Hoeff ratio=0.39
+  Flat M=100: n=2 bnd=0.9000, n=3 bnd=0.9536 (true T1=0.9900), unified ratio=1.14
+  Flat M=1000: n=2 bnd=0.9684, n=3 bnd=0.9900 (true T1=0.9990), unified ratio=1.16
+  Asymptotic variance crossover (maximally mixed): eps_cross = 0.1340
+  Non-monotonicity K=2 on (0.5,0.3,0.2): B2=0.1282, B3=0.1382, B4=0.1282
+
+================================================================================
+4. SECTION 4: MULTI-MOMENT CONVEX LP RELAXATION (Prop 4.1, d=8 & d -> inf)
+================================================================================
+Prop 4.1 (d=8, K=2, T_2=0.02531): n=3 witness moments: p1=1.0000, p2=0.5767 (true 0.5767), p3=0.3798 (true 0.3798)
+  n=4 Hankel active mass lower bound W >= 2.2769 (> K=2)
+  n=4 Continuous LP (d=8): r >= 0.02489 (98.4% of T_2), t=0.0990, A=2.816, c_0=-6.36e-05, sum|c_r|=12.05
+    With delta_r=5e-4: r >= 0.0189 (74.6%); with delta_r=1e-3: r >= 0.0128 (50.8%)
+    N_4 groups (delta=5e-4, nu=0.01): Hoeff=5.12e+07 (2.05e+08 copies), Bernstein=3.06e+07 (1.22e+08 copies, v4=0.597)
+  n=4 Continuous LP (d -> inf, c_0=0): r >= 0.02452 (96.9% of T_2)
+
+================================================================================
+5. SECTION 5 & TABLE 2: TEMPLE TFIM, EXACT m=8..12, TRANSFER MATRIX
+================================================================================
+Check m=3 Z_0: direct=13.635319, transfer_matrix=13.635319, Lambda_+=2.474655
+Temple m=3 TFIM: Z_exc0=6.2463, Z_exc_min=4.9877, Z_exc_max=7.8223, sigma_1^2=0.0675, E1_low=-4.0265
+  Certified bracket: [0.3998, 0.5142] (exact T_1=0.4564)
+
+Exact TFIM diag benchmark (m = 8, 10, 12):
+  m= 8: E1=-11.5487, E1_low=-11.5895, (E1-E1_low)/m=0.0051, lam1^b/lam1=1.040
+  m=10: E1=-14.5600, E1_low=-14.6119, (E1-E1_low)/m=0.0052, lam1^b/lam1=1.050
+  m=12: E1=-17.5712, E1_low=-17.6342, (E1-E1_low)/m=0.0053, lam1^b/lam1=1.061
+
+Table 2: Macroscopic Pre-Flight Screening (TFIM, beta=0.5, J=0.5, h_x=0.15)
+m      k          E1_low       Z_0(beta)        Cert T_k >=   
+-----------------------------------------------------------------
+3      1          -4.0336      1.3635e+01       0.4489        
+10     1          -14.6119     7.7464e+03       0.8078        
+20     1          -29.7237     6.6719e+07       0.9573        
+50     1          -75.0594     4.2627e+19       0.9995        
+100    1024       -150.6187    2.0203e+39       0.9997        
+100    1048576    -150.6187    2.0203e+39       0.7360        
+Transfer-matrix Table 2 compute runtime: 1.407 ms
+
+Critical inverse temperature beta_c = 1.1184
+At m=100, beta=0.5, eps=0.15: lambda_1^b = 2.5178e-07, a_max = 21, S(tau_0) = 65.1 bits
+
+================================================================================
+ALL NUMERICAL AND CIRCUIT CHECKS PASSED!
+================================================================================
