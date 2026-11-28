@@ -176,16 +176,16 @@ ax1.plot(m_weyl, T1_weyl, "s--", color="#d69e2e", markersize=3.1, linewidth=1.5,
          label=r"Weyl + Temple ($a=0$)", zorder=4)
 
 ax1.plot(m_all, Tk_a0, "-", color="#2b6cb0", linewidth=2.0,
-         label=r"PB/Anderson ($a=0, k=1$)", zorder=3)
+         label=r"PB/Anderson ($a=0, K=1$)", zorder=3)
 ax1.plot(m_all, Tk_a10, "-", color="#008080", linewidth=1.8,
-         label=r"PB/Anderson ($a=10, k=2^{10}$)", zorder=3)
+         label=r"PB/Anderson ($a=10, K=2^{10}$)", zorder=3)
 ax1.plot(m_all, Tk_a20, "-", color="#805ad5", linewidth=1.8,
-         label=r"PB/Anderson ($a=20, k=2^{20}$)", zorder=3)
+         label=r"PB/Anderson ($a=20, K=2^{20}$)", zorder=3)
 
 ax1.set_xlim(3, 100)
 ax1.set_ylim(-0.02, 1.04)
 ax1.set_xlabel(r"System qubit count $m$")
-ax1.set_ylabel(r"Certified lower bound on $T_k$")
+ax1.set_ylabel(r"Certified lower bound on $T_K$")
 ax1.set_title(r"(a) Macroscopic scaling on TFIM ($\beta = 0.5$)")
 ax1.grid(True, linestyle="-", alpha=0.22)
 ax1.legend(loc="lower right", bbox_to_anchor=(92.4, 0.30),
