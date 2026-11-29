@@ -256,12 +256,12 @@ First, under the opposite cyclic-shift convention $S^{(3)} = C_3^\dagger$ used i
 \begin{figure}[tbp]
     \centering
     \footnotesize
-    \begin{quantikz}[column sep=0.28cm, row sep=0.35cm]
-        \lstick{$\tau^{(1)}_j$} & \qw      & \ctrl{1} & \targ{}   & \qw                                & \meter{} & \rstick{$b_{j,1}$}\setwiretype{c} \\
+    \begin{quantikz}[column sep=0.24cm, row sep=0.35cm]
+        \lstick{$\tau^{(1)}_j$} & \qw      & \ctrl{1} & \targ{}   & \qw                                & \qw      & \rstick{\text{discard}} \\
         \lstick{$\tau^{(2)}_j$} & \ctrl{1} & \targ{}  & \qw       & \gate[2]{W_{2,3}\text{ (2 CNOTs)}} & \meter{} & \rstick{$b_{j,2}$}\setwiretype{c} \\
         \lstick{$\tau^{(3)}_j$} & \targ{}  & \qw      & \ctrl{-2} &                                    & \meter{} & \rstick{$b_{j,3}$}\setwiretype{c}
     \end{quantikz}
-    \caption{Analytical $5$-CNOT pure-$p_3$ diagonalizer $(I_1 \otimes W_{2,3})L$ (Remark~\ref{rem:c3_4cnot}). The Clifford parity splitter $L = \mathrm{CNOT}_{3\to 1}\mathrm{CNOT}_{1\to 2}\mathrm{CNOT}_{2\to 3}$ decouples the top wire directly into the discarded parity bit $b_{j,1}$ without $T$ gates, while $(b_{j,2}, b_{j,3})$ preserve the modular phase readout $\kappa_j = (b_{j,3} - b_{j,2}) \bmod 3$ in~\eqref{eq:u3_readout}.}
+    \caption{Analytical $5$-CNOT pure-$p_3$ diagonalizer $(I_1 \otimes W_{2,3})L$ (Remark~\ref{rem:c3_4cnot}). The Clifford parity splitter $L = \mathrm{CNOT}_{3\to 1}\mathrm{CNOT}_{1\to 2}\mathrm{CNOT}_{2\to 3}$ decouples the top wire into the unused parity qubit without $T$ gates; leaving it unmeasured (traced out) cuts qubit readouts from $3m$ to $2m$, while $(b_{j,2}, b_{j,3})$ directly yield $\kappa_j = (b_{j,3} - b_{j,2}) \bmod 3$ via~\eqref{eq:u3_readout}.}
     \label{fig:u5_circuit}
 \end{figure}
 
