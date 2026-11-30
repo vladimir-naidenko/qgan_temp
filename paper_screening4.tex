@@ -500,6 +500,26 @@ We have extended pre-flight expressibility auditing for quantum generative model
 \section{Explicit Gate Parameters for the $8$-, $5$-, and $4$-CNOT Protocols}
 \label{app:circuit_angles}
 
+\begin{table*}[t]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{6pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{Layer} & \textbf{Qubit 1 $(\alpha,\beta,\gamma)$ [rad]} & \textbf{Qubit 2 $(\alpha,\beta,\gamma)$ [rad]} & \textbf{Qubit 3 $(\alpha,\beta,\gamma)$ [rad]} \\
+        \midrule
+        $L_0$ & $(+0.110233,\,+1.487442,\,-1.917661)$ & $(-2.569911,\,-1.654150,\,-1.917661)$ & $(-0.909080,\,-0.292452,\,-0.943926)$ \\
+        $L_1$ & $(-1.869423,\,-1.820509,\,+2.498488)$ & $(+0.021373,\,+0.000000,\,+0.379100)$ & $(+2.328345,\,+1.652690,\,-0.064476)$ \\
+        $L_2$ & $(+0.219742,\,-1.445098,\,+0.965962)$ & $(-2.310905,\,-0.282266,\,+0.480879)$ & $(+0.569345,\,+0.000000,\,+3.128757)$ \\
+        $L_3$ & $(-1.523732,\,-2.465244,\,+1.570796)$ & $(-1.879736,\,-0.785029,\,-1.470110)$ & $(-1.956727,\,-2.102127,\,+0.252169)$ \\
+        $L_4$ & $(+0.738176,\,-0.955317,\,-0.832463)$ & $(-0.506952,\,+1.402159,\,+0.945104)$ & $(+2.514445,\,-0.792487,\,+1.787418)$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Explicit ZYZ Euler angles $E(\alpha, \beta, \gamma) = R_z(\alpha)R_y(\beta)R_z(\gamma)$ for the $4$-CNOT $c_3$-only diagonalizer $U_4$ (Remark~\ref{rem:c3_4cnot}). Trailing $R_z(\alpha)$ rotations in $L_4$ may likewise be omitted on hardware before computational-basis measurement.}
+    \label{tab:u4_angles}
+\end{table*}
+
 Using the single-qubit ZYZ Euler parameterization $E(\alpha, \beta, \gamma) := R_z(\alpha)\,R_y(\beta)\,R_z(\gamma)$, both two-qubit blocks $\tilde V'_{2,3}$ (Proposition~\ref{prop:destructive_Cn}) and $W_{2,3}$ (Remark~\ref{rem:c3_4cnot}) decompose as $e^{i\phi}\,(A \otimes B)\,W_{\mathrm{2\text{-}CNOT}}\,(C \otimes D)$ around the shared $2$-CNOT canonical Weyl kernel
 \[
 \begin{aligned}
@@ -527,26 +547,6 @@ For the $4$-CNOT $c_3$-only diagonalizer in Remark~\ref{rem:c3_4cnot}, using the
     \times\,\mathrm{CNOT}_{2\to 3}\,L_1\,\mathrm{CNOT}_{1\to 2}\,L_0,
 \end{multline*}
 with $L_\ell = E_1 \otimes E_2 \otimes E_3$, the $6$-decimal rounded parameters in Table~\ref{tab:u4_angles} achieve off-diagonal Frobenius residual $\|U_4 c_3 U_4^\dagger - \diag\|_F = 3.44 \times 10^{-6}$ ($2.04 \times 10^{-14}$ in full precision) with classical outcome-to-eigenphase lookup table $(\kappa_{000}, \kappa_{001}, \dots, \kappa_{111}) = (1, 1, 0, 0, 0, 0, 2, 2)$.
-
-\begin{table*}[tbp]
-    \centering
-    \scriptsize
-    \setlength{\tabcolsep}{6pt}
-    \renewcommand{\arraystretch}{1.15}
-    \begin{tabular}{cccc}
-        \toprule
-        \textbf{Layer} & \textbf{Qubit 1 $(\alpha,\beta,\gamma)$ [rad]} & \textbf{Qubit 2 $(\alpha,\beta,\gamma)$ [rad]} & \textbf{Qubit 3 $(\alpha,\beta,\gamma)$ [rad]} \\
-        \midrule
-        $L_0$ & $(+0.110233,\,+1.487442,\,-1.917661)$ & $(-2.569911,\,-1.654150,\,-1.917661)$ & $(-0.909080,\,-0.292452,\,-0.943926)$ \\
-        $L_1$ & $(-1.869423,\,-1.820509,\,+2.498488)$ & $(+0.021373,\,+0.000000,\,+0.379100)$ & $(+2.328345,\,+1.652690,\,-0.064476)$ \\
-        $L_2$ & $(+0.219742,\,-1.445098,\,+0.965962)$ & $(-2.310905,\,-0.282266,\,+0.480879)$ & $(+0.569345,\,+0.000000,\,+3.128757)$ \\
-        $L_3$ & $(-1.523732,\,-2.465244,\,+1.570796)$ & $(-1.879736,\,-0.785029,\,-1.470110)$ & $(-1.956727,\,-2.102127,\,+0.252169)$ \\
-        $L_4$ & $(+0.738176,\,-0.955317,\,-0.832463)$ & $(-0.506952,\,+1.402159,\,+0.945104)$ & $(+2.514445,\,-0.792487,\,+1.787418)$ \\
-        \bottomrule
-    \end{tabular}
-    \caption{Explicit ZYZ Euler angles $E(\alpha, \beta, \gamma) = R_z(\alpha)R_y(\beta)R_z(\gamma)$ for the $4$-CNOT $c_3$-only diagonalizer $U_4$ (Remark~\ref{rem:c3_4cnot}). Trailing $R_z(\alpha)$ rotations in $L_4$ may likewise be omitted on hardware before computational-basis measurement.}
-    \label{tab:u4_angles}
-\end{table*}
 
 \section*{Acknowledgements}
 This work was supported by the Institute of Mathematics of the National Academy of Sciences of Belarus within the framework of the State Research Program ``Convergence-2030''.
