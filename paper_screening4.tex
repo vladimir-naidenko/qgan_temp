@@ -1,0 +1,602 @@
+\documentclass[11pt,a4paper]{quantumarticle}
+\pdfoutput=1
+
+\interfootnotelinepenalty=10000
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{graphicx}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    pdftitle={Scalable Expressibility Screening and Constant-Depth Cyclic-Shift Protocols for Quantum Generative Models},
+    pdfauthor={V. G. Naidenko}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\gcdop}{gcd}
+
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\normone}[1]{\lVert #1\rVert_1}
+\newcommand{\normop}[1]{\lVert #1\rVert_{\mathrm{op}}}
+\newcommand{\States}{\mathsf{S}(\mathcal H)}
+\newcommand{\tabcell}[1]{\begin{tabular}{@{}c@{}}#1\end{tabular}}
+\usepackage{quantikz}
+\raggedbottom
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setlength{\dblfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{14pt plus 2pt minus 4pt}
+
+\begin{document}
+
+\title{Scalable Expressibility Screening and Constant-Depth Cyclic-Shift Protocols for Quantum Generative Models}
+
+\author{V.~G.~Naidenko}
+\affiliation{Institute of Mathematics, National Academy of Sciences of Belarus, Minsk, Belarus}
+\email{vladimir.naidenko@gmail.com}
+
+\begin{abstract}
+Pre-flight spectral-tail expressibility limits ($r \ge T_K(\tau)$) for rank-bounded quantum generative models and variational state compilers ($K = K_{\mathrm{eff}}$) require exact diagonalization of the target density matrix $\tau$, restricting direct auditing to $m \lesssim 16$ qubits. Beyond this threshold, naive two-copy purity bounds $r \ge \max\{0, 1 - \sqrt{Kp}\}$ are often loose for pure-state generators ($K = 1$) and trivial for mixed-state ansatzes ($K \ge 2$). We develop scalable expressibility certificates across two complementary large-scale access models: black-box state copies $\tau^{\otimes n}$ and local macroscopic Hamiltonians $H = H_0 + V$.
+
+For black-box copy access, we derive (i)~a sharp finite-dimensional purity tightening specializing Wolkowicz--Styan; (ii)~operational fixed-margin R\'enyi-$n$ H\"older tests ($r \ge 1 - K^{1-1/n}p_n^{1/n}$) with exact Bernstein sample complexity, tightened odd-$n$ support widths ($w_n = 1 + \cos(\pi/n)$), and the Hoeffding efficiency criterion $\gamma_3/\gamma_2 > 3\sqrt{6}/8$; (iii)~an ancilla-free, constant-depth destructive cyclic-shift protocol ($C_n = c_n^{\otimes m}$), yielding both a majority-ordered $8$-CNOT diagonalizer ($\tilde U_3$) and a parity-split $5$-CNOT diagonalizer ($U_5$) that simultaneously diagonalizes $c_3$ and $Z^{(3)}$ for virtual distillation without Toffoli or $T$ gates in the parity splitter (reducing to $2m$ readouts when $Z^{(3)}$ is omitted, or $4$ CNOTs per column numerically for $c_3$ alone); and (iv)~a shot-noise-tolerant multi-moment convex LP relaxation recovering up to $98.4\%$ of $T_2$ with exact moments ($74.5\%$ under $\delta_r = 5\times 10^{-4}$) at $d=8$, while certifying spiked noisy targets already at $n=3$ with $\sim 4\times 10^5$ copies. For macroscopic thermal targets, we pair a monotonic Temple Gibbs bracket ($m < 20$) with extensive-safe $\mathcal O(m)$ transfer-matrix bounds up to $m \ge 100$ qubits, ruling out $a \le 21$ ancillas via Peierls--Bogoliubov/Anderson min-entropy and $a \le 40$ ancillas via Golden--Thompson purity on a transverse-field Ising model.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Variational quantum state compilation and quantum generative adversarial networks (qGANs) aim to synthesize a target mixed state $\tau \in \States$ on an $m$-qubit system register ($d = 2^m$) using parameterized quantum circuits assisted by $a$ discarded ancillas~\cite{Lloyd2018,DallaireDemers2018,Ezzell2023,Frkatovic2026}. In~\cite{Naidenko2026}, we established an analytical pre-flight screening framework unifying ancilla limits and $g$ cross-register entangling gates of operator Schmidt ranks $q_\ell$ into the effective circuit rank $K_{\mathrm{eff}} = \min\{2^m, 2^a, \prod_{\ell=1}^g q_\ell\}$, showing that every circuit family $\mathcal S$ of rank at most $K = K_{\mathrm{eff}}$ obeys the trace-distance expressibility floor
+\begin{equation}
+    \label{eq:ky_fan_floor}
+    r := \inf_{\sigma \in \mathcal S} \Delta(\sigma, \tau) \ge T_K(\tau) := 1 - \sum_{j=1}^K \lambda_j(\tau),
+\end{equation}
+where $\Delta(\sigma, \tau) = \frac{1}{2}\normone{\tau - \sigma}$ and $\lambda_1(\tau) \ge \cdots \ge \lambda_d(\tau) \ge 0$ denote the ordered eigenvalues of $\tau$.
+
+For self-containedness,~\eqref{eq:ky_fan_floor} follows directly under standard coherent circuit-generator assumptions. Specifically, we assume the ansatz family $\mathcal S$ prepares a factorized pure input $\ket{0}_S^{\otimes m} \otimes \ket{0}_A^{\otimes a}$ across the $m$-qubit system $S$ and $a$-qubit ancilla $A$, evolves coherently under unitaries with $g$ cross-register gates of operator Schmidt ranks $q_\ell$ without mid-circuit measurements/resets (since $r_{\mathrm{reset}}$ qubit resets act as fresh ancillas shifting $a \mapsto a + r_{\mathrm{reset}}$) and without classical stochastic latent-variable mixing $z \sim p(z)$ (as mixing $L$ classical latent inputs raises output rank up to $\min\{2^m, L\cdot K_{\mathrm{eff}}\}$). Because local unitaries preserve the $S:A$ Schmidt rank and each cross-register gate increases it by at most $q_\ell$, tracing out $A$ yields $\sigma = \Tr_A(\ket{\Psi}\bra{\Psi}_{SA})$ with $\rank(\sigma) \le K_{\mathrm{eff}} \le K$. Letting $\Pi_\sigma$ be the orthogonal projector onto $\mathrm{supp}(\sigma)$ ($\rank(\Pi_\sigma) \le K$, $(I - \Pi_\sigma)\sigma = 0$), the variational characterization of trace distance and Ky Fan's maximum principle give $\Delta(\sigma, \tau) = \max_{0 \le P \le I}\Tr[P(\tau - \sigma)] \ge \Tr[(I - \Pi_\sigma)(\tau - \sigma)] = 1 - \Tr(\Pi_\sigma\tau) \ge 1 - \sum_{j=1}^K \lambda_j(\tau) = T_K(\tau)$. While~\eqref{eq:ky_fan_floor} provides an exact impossibility criterion ($T_K(\tau) > \epsilon$) up to $m \lesssim 16$ qubits via classical diagonalization, verifying expressibility limits at larger scales ($m \gg 16$) or on unknown quantum states supplied only as copies from a physical preparation channel or external simulator requires bypassing full $2^m \times 2^m$ spectral decomposition.
+
+Existing black-box surrogates, notably the pure-state ($K=1$) spectral-norm bounds of~\cite{Frkatovic2026} and the general rank-$K$ two-copy purity certificate $r \ge \max\{0, 1 - \sqrt{Kp}\}$~\cite{Naidenko2026}, often fail to provide actionable pruning: they underestimate $T_1(\tau)$ when $\tau$ is peaked and collapse to zero for $K \ge 2$ whenever $\Tr(\tau^2) \ge 1/K$. Similarly, estimating higher-order moments $\Tr(\tau^n)$ via conventional Hadamard-test cyclic-shift circuits~\cite{Ekert2002} incurs depth $\mathcal O(nm)$ and requires a global control ancilla, while naive global perturbation shifts for macroscopic Gibbs states break down as system size grows.
+
+In this paper, we develop scalable pre-flight screening protocols that certify rank impossibility ($r \ge \epsilon$) prior to variational training across the two realistic large-scale access models for $\tau$:
+\begin{enumerate}
+    \item \textbf{Finite-Dimensional Purity Tightening (Section~\ref{sec:purity}):} Specializing the Wolkowicz--Styan eigenvalue sum bound~\cite{Wolkowicz1980,Mallows1969} to unit-trace density matrices yields a sharp improvement over $1 - \sqrt{Kp}$ with zero additional measurements.
+    \item \textbf{Operational R\'enyi-$n$ Tests and Constant-Depth Cyclic Shifts (Section~\ref{sec:renyi}):} We establish H\"older certificates $r \ge 1 - K^{1-1/n}p_n^{1/n}$ as fixed-margin hypothesis tests with simultaneous soundness and completeness via Bernstein/Hoeffding complexity, identifying the exact efficiency crossover $\gamma_3/\gamma_2 > 3\sqrt{6}/8 \approx 0.9186$ relative to two-copy SWAP tests. Factoring $C_n = c_n^{\otimes m}$, we construct an ancilla-free, constant-depth ($\mathcal O_n(1)$) destructive measurement protocol and derive explicit analytical $3$-copy diagonalizers: a majority-ordered $8$-CNOT circuit ($\tilde U_3$) and an even leaner parity-split $5$-CNOT circuit ($U_5$) that still simultaneously diagonalizes both $c_3$ and $Z^{(3)} = \frac{1}{3}(Z_1 + Z_2 + Z_3)$ for virtual distillation~\cite{Huggins2021,Koczor2021} with modular bit-subtraction readout (reducing readouts to $2m$ when $Z^{(3)}$ is omitted, or $4$ CNOTs per column numerically for $c_3$ alone).
+    \item \textbf{Shot-Noise-Tolerant Multi-Moment LP Relaxation (Section~\ref{sec:moment_lp}):} To extract non-trivial lower bounds at $K \ge 2$ where all single-moment H\"older certificates vanish, we formulate a robust linear programming relaxation over moment-constrained spectral measures, verify its dual certificate on a peaked $d=8$ benchmark, and demonstrate an analytical $n=3$ certificate on spiked noisy states requiring only $\sim 4\times 10^5$ copies alongside quantum-memory trade-offs~\cite{Chen2021}.
+    \item \textbf{Macroscopic Gibbs Tail Brackets Beyond Exact Diagonalization (Section~\ref{sec:gibbs}):} For local Hamiltonians $H = H_0 + V$, we pair a two-sided monotonic Temple/Kato bracket ($m < 20$) with extensive-safe $\mathcal O(m)$ Peierls--Bogoliubov/Anderson and Golden--Thompson transfer-matrix certificates, certifying impossibility up to $m \ge 100$ qubits without diagonalizing $H$.
+\end{enumerate}
+
+Throughout our numerical demonstrations, we benchmark black-box and multi-moment protocols on the $3$-qubit ($m=3, d=8$) open-boundary Heisenberg spin chain~\cite{Naidenko2026},\footnote{The companion Python scripts reproducing all numerical certificates, tables, and circuit decompositions in this work are provided in the repository \url{https://github.com/vladimir-naidenko/qgan2}.}
+\begin{equation}
+    \label{eq:heisenberg_H}
+    H = \sum_{i=1}^{2}\bigl(X_iX_{i+1} + Y_iY_{i+1} + Z_iZ_{i+1}\bigr) + 0.5\sum_{i=1}^3 Z_i,
+\end{equation}
+at inverse temperature $\beta = 1.0$ ($\tau = e^{-\beta H}/Z_\beta$), whose eigenvalues are $\{-4.5, -3.5, -0.5, +0.5\ (\times 2), +1.5, +2.5, +3.5\}$ with leading Gibbs weights $\lambda_1 \approx 0.7126$, $\lambda_2 \approx 0.2621$, $\lambda_3 \approx 0.0131$, $\lambda_4 = \lambda_5 \approx 0.0048$ and spectral tails $T_1 \approx 0.2874$, $T_2 \approx 0.0253$, $T_3 \approx 0.01226$, and $T_4 \approx 0.0075$.
+
+\section{Finite-Dimensional Purity Tightening}
+\label{sec:purity}
+
+Specializing the classical trace-and-moment eigenvalue sum bound of Wolkowicz and Styan~\cite{Wolkowicz1980} (Theorem~2.2; see also Mallows and Richter~\cite{Mallows1969}) to positive semidefinite unit-trace density operators ($\Tr\tau = 1$, $1/d \le p \le 1/K$) yields a sharp finite-dimensional purity improvement over $1 - \sqrt{Kp}$:
+
+\begin{proposition}[Exact Finite-Dimensional Purity Certificate]
+\label{prop:purity_tight}
+For a target state $\tau$ in dimension $d = 2^m$ with purity $p = \Tr(\tau^2)$ satisfying $\frac{1}{d} \le p \le \frac{1}{K}$, any generator of output rank at most $K < d$ satisfies
+\begin{equation}
+    \label{eq:purity_finite_d}
+    r \ge 1 - \frac{K}{d} - \frac{\sqrt{K(d - K)(dp - 1)}}{d}.
+\end{equation}
+This strictly dominates $1 - \sqrt{Kp}$ whenever $p < 1/K$, recovers the exact spectral floor $1 - K/d$ at $p = 1/d$, and is \emph{sharp} (exact and attainable) for every $p \in [1/d, 1/K]$, being achieved by the two-plateau spectrum $\lambda_1 = \cdots = \lambda_K = s^*/K$ and $\lambda_{K+1} = \cdots = \lambda_d = (1 - s^*)/(d - K)$ where $s^* = \frac{K + \sqrt{K(d-K)(dp - 1)}}{d}$.
+\end{proposition}
+
+\begin{proof}
+Let $s = \sum_{j=1}^K \lambda_j(\tau) \ge K/d$. Applying Cauchy--Schwarz separately to the leading $K$ and trailing $d-K$ eigenvalues (following~\cite{Wolkowicz1980,Mallows1969}) gives
+\[
+    p = \sum_{j=1}^K \lambda_j^2 + \sum_{j=K+1}^d \lambda_j^2 \ge \frac{s^2}{K} + \frac{(1 - s)^2}{d - K},
+\]
+with equality if and only if $\lambda_1 = \cdots = \lambda_K = s/K$ and $\lambda_{K+1} = \cdots = \lambda_d = (1-s)/(d-K)$. Multiplying by $K(d-K)$ yields $d s^2 - 2Ks + K\bigl(1 - (d-K)p\bigr) \le 0$. Completing the square gives $(s - K/d)^2 \le \frac{K(d-K)(dp - 1)}{d^2}$; taking the positive root $s^*$ (which satisfies $s^*/K \ge (1 - s^*)/(d-K)$ since $s^* \ge K/d$, and $s^* \le 1$ since $p \le 1/K$) and setting $r \ge 1 - s$ establishes~\eqref{eq:purity_finite_d} and its sharpness. On the Heisenberg spin chain~\eqref{eq:heisenberg_H} ($d=8, K=1, p\approx 0.5767$), this improves the certificate from $0.2406$ to $0.2463$ with zero extra measurements.
+\end{proof}
+
+\begin{remark}[Asymptotic Scaling at Large $d$]
+\label{rem:purity_asymptotic}
+Expanding~\eqref{eq:purity_finite_d} in powers of $1/d$ for fixed $K \ll d$ and $p \gg 1/d$ gives
+\begin{multline*}
+    1 - \frac{K}{d} - \frac{\sqrt{K(d - K)(dp - 1)}}{d} \\= \bigl(1 - \sqrt{Kp}\bigr) + \frac{K(1 - \sqrt{Kp})^2}{2\sqrt{Kp}\,d} + \mathcal O(d^{-2}).
+\end{multline*}
+Thus, the improvement over the naive bound $1 - \sqrt{Kp}$ decays exponentially with qubit count as $\mathcal O(2^{-m})$ (for instance, amounting to $\approx 4.6 \times 10^{-7}$ at $m = 17$ for $K = 1, p = 0.5$). Accordingly, Proposition~\ref{prop:purity_tight} offers tangible gains on small registers, low-dimensional effective subsystems, or near the maximally mixed limit $p - 1/d = \mathcal O(1/d)$, whereas in the large-scale regime $m \gg 16$ scalable screening relies on the protocols in Sections~\ref{sec:renyi}--\ref{sec:gibbs}.
+\end{remark}
+
+\section{R\'enyi-\texorpdfstring{$n$}{n} H\"older Certificates and Constant-Depth Destructive Sampling}
+\label{sec:renyi}
+
+\begin{theorem}[R\'enyi-$n$ Non-Expressibility Certificates and Operational Protocol]
+\label{thm:renyi}
+Let the generator output rank be bounded by $K \le d$, and let $p_n = \Tr(\tau^n)$ for integer $n \ge 2$. Then:
+\begin{enumerate}
+    \item \textbf{H\"older Certificate:} The expressibility error satisfies
+    \begin{equation}
+        \label{eq:renyi_bound}
+        r \ge \max\left\{0,\; 1 - K^{1 - \frac{1}{n}} p_n^{\frac{1}{n}}\right\},
+    \end{equation}
+    reducing to the purity certificate at $n=2$. For pure-state generators ($K=1$~\cite{Frkatovic2026}), the bound $1 - p_n^{1/n}$ is monotonically non-decreasing in $n$ and converges to the exact Ky Fan floor $1 - \lambda_1(\tau)$ as $n \to \infty$.
+
+    \item \textbf{Operational Decision Rule, Soundness, and Completeness:} Certifying~\eqref{eq:renyi_bound} at tolerance $\epsilon$ reduces to testing $p_n \le t_{K,n}(\epsilon) := \frac{(1-\epsilon)^n}{K^{n-1}}$. Measuring in the eigenbasis of the cyclic shift operator $C_n$ on $\tau^{\otimes n}$ ($C_n\ket{i_1}\cdots\ket{i_n} = \ket{i_n}\ket{i_1}\cdots\ket{i_{n-1}}$) yields outcomes $\kappa \in \{0,\dots,n-1\}$ with unbiased estimator $Y = \cos(2\pi \kappa/n)$, $\mathbb E[Y] = \Tr(C_n \tau^{\otimes n}) = p_n$, support interval $[-\cos(\pi/n),\, 1]$ of exact width $w_n = 1 + \cos(\pi/n)$ for odd $n$ ($w_3 = 3/2$) and $[-1, 1]$ of width $w_n = 2$ for even $n$, and exact variance (with $p_1 = \Tr\tau = 1$)
+    \begin{equation}
+        \label{eq:bernstein_var}
+        v_n = \Var(Y) =
+        \begin{cases}
+            \dfrac{1 + p_n}{2} - p_n^2 \le \dfrac{9}{16}, \; n \text{ odd}, \\[6pt]
+            \dfrac{1 + p_{n/2}^2}{2} - p_n^2 \le 1, \; n \text{ even}.
+        \end{cases}
+    \end{equation}
+    Fix an operational \emph{design margin} $\gamma > 0$, collect $N_{\mathrm{groups}}^{(n)}(\gamma)$ i.i.d.\ groups of $\tau^{\otimes n}$ where
+\begin{equation}
+\label{eq:renyi_complexity}
+\begin{aligned}[b]
+    N_{\mathrm{groups}}^{(n)}(\gamma) = \min\Biggl\{ 
+    & \left\lceil \frac{2 w_n^2 \ln(1/\nu)}{\gamma^2} \right\rceil, \\
+    & \left\lceil \left(\frac{8 \bar v_n}{\gamma^2} + \frac{4 w_n}{3\gamma}\right)\ln\frac{1}{\nu} \right\rceil \Biggr\}
+\end{aligned}
+\end{equation}
+    (corresponding to $n\,N_{\mathrm{groups}}^{(n)}(\gamma)$ copies of $\tau$ total, independent of $d = 2^m$ for fixed $K, n, \gamma$), and certify impossibility ($r \ge \epsilon$) whenever $\hat p_n \le t_{K,n} - \gamma/2$. Using the \emph{unconditional} variance upper bounds $\bar v_n = 9/16$ (odd $n$) and $\bar v_n = 1$ (even $n$) in~\eqref{eq:renyi_complexity} guarantees \emph{both} \textbf{soundness} ($\Pr\{\text{false certification when } p_n > t_{K,n}\} \le \nu$) and \textbf{completeness} ($\Pr\{\text{missed certification when } p_n \le t_{K,n} - \gamma\} \le \nu$) individually, because the two hypotheses are mutually exclusive for any fixed $\tau$ and require no union bound.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Applying H\"older's inequality with exponents $n$ and $n/(n-1)$ to $\sum_{j=1}^K \lambda_j \cdot 1$ gives $\sum_{j=1}^K \lambda_j \le K^{1-1/n}(\sum_{j=1}^K \lambda_j^n)^{1/n} \le K^{1-1/n}p_n^{1/n}$, yielding~\eqref{eq:renyi_bound}. For $K=1$, monotonicity and convergence to $\lambda_1$ follow from standard properties of Schatten $n$-norms ($\|\tau\|_n \downarrow \|\tau\|_\infty = \lambda_1$).
+
+For~\eqref{eq:bernstein_var}, the estimator corresponds to the Hermitian observable $Y_{\mathrm{op}} = \frac{1}{2}(C_n + C_n^{-1})$. Squaring gives $Y_{\mathrm{op}}^2 = \frac{1}{2}I + \frac{1}{4}(C_n^2 + C_n^{-2})$. Because $C_n$ is a cycle of length $n$, $C_n^2$ consists of $\gcdop(2, n)$ disjoint cycles of length $n/\gcdop(2, n)$. For odd $n$, $\gcdop(2, n) = 1$, so $\Tr(C_n^2 \tau^{\otimes n}) = p_n$, yielding $v_n = \frac{1+p_n}{2} - p_n^2 = \frac{9}{16} - (p_n - \frac{1}{4})^2 \le \frac{9}{16}$; for even $n$, $\gcdop(2, n) = 2$, yielding $\Tr(C_n^2 \tau^{\otimes n}) = (\Tr\tau^{n/2})^2 = p_{n/2}^2$ and $v_n = \frac{1+p_{n/2}^2}{2} - p_n^2 \le 1$. Because $Y = \cos(2\pi \kappa/n)$ achieves its minimum at $\kappa = (n \pm 1)/2$ for odd $n$ ($\cos(\pi - \pi/n) = -\cos(\pi/n)$) and at $\kappa = n/2$ for even $n$ ($-1$), $Y$ is confined to an interval of exact width $w_n$ with $|Y - p_n| \le w_n$. Setting $\delta = \gamma/2$ in the one-sided Hoeffding and Bernstein inequalities with unconditional upper bounds $\bar v_n \ge v_n$ gives $\Pr(\hat p_n - p_n > \gamma/2) \le \nu$ and $\Pr(p_n - \hat p_n \ge \gamma/2) \le \nu$, establishing soundness when $p_n > t_{K,n}$ and completeness when $p_n \le t_{K,n} - \gamma$ via~\eqref{eq:renyi_complexity}.
+\end{proof}
+
+\begin{remark}[Sample Complexity Regimes, Blind Selection of $\gamma$, and Empirical Bernstein]
+\label{rem:renyi_regimes}
+Because $p_n \ge 0$ restricts $\gamma \le t_{K,n}(\epsilon) = (1-\epsilon)^n/K^{n-1}$, the sample count~\eqref{eq:renyi_complexity} grows as $\Omega(K^{2(n-1)})$, making single-moment black-box tests practical primarily for $K=1$ or small $K$. Moreover, under $H_0$ ($p_n \le t_{K,n}$), $\bar v_2$ cannot be improved below $1 - d^{-2}$ at $n=2$ (since $p_2 \ge 1/d$ implies $v_2 = 1 - p_2^2 \le 1 - d^{-2}$, approaching $1$ on $I_d/d$ as $d \to \infty$), and conditioning $\bar v_n$ on $H_0$ controls only Type~I soundness. Note also that $2w_n^2 = 8\bar v_n$ holds identically for all even $n$ ($8 = 8$) and at $n = 3$ ($4.5 = 4.5$), so the unconditional bound~\eqref{eq:renyi_complexity} selects Hoeffding at $n \in \{2, 3\}$ and improves via Bernstein starting at odd $n \ge 5$ ($2w_n^2 > 4.5$). In blind black-box auditing where $p_n$ is unknown a priori, the user either fixes the indifference margin $\gamma$ directly from the available copy budget via~\eqref{eq:renyi_complexity} (while Table~\ref{tab:renyi} reports oracle values at $\gamma_n = t_{K,n} - p_n$), or employs a two-stage adaptive scheme: a small pilot batch (failure budget $\nu_1$) yields coarse estimates $(\hat p_n^{(0)}, \hat v_n^{(0)})$ to choose a feasible margin $\gamma < t_{K,n}(\epsilon) - \hat p_n^{(0)}$, followed by the main certification batch at level $\nu_2 = \nu - \nu_1$ using empirical Bernstein variance bounds approaching~\eqref{eq:bernstein_var}. Finally, if one requires the sum of Type~I and Type~II error bounds to be at most $\nu$ rather than bounding each individually by $\nu$, $\ln(1/\nu)$ in~\eqref{eq:renyi_complexity} is replaced by $\ln(2/\nu)$.
+\end{remark}
+
+Standard Hadamard-test cyclic-shift circuits~\cite{Ekert2002} require a global ancilla and sequential controlled-SWAPs of depth $\mathcal O(nm)$. Recent constant-depth constructions either require access to a $2n$-copy global purification~\cite{Subasi2019} or achieve $\mathcal O(1)$ depth using strictly 2D local gates via $\lfloor n/2\rfloor$-party GHZ control ancillas~\cite{Quek2024}---both yielding binary $\pm 1$ ancilla estimators of variance $1 - p_n^2$. Likewise, recent multivariate trace and Bargmann-invariant protocols~\cite{Liang2023,Simonov2025} either combine multiple Hadamard-test circuits or target partial-information ensembles. In contrast, single-copy randomized-measurement and classical-shadow estimators~\cite{Brydges2019,Elben2020,Huang2020,Seif2023} avoid quantum memory and cross-copy entangling gates altogether---making them attractive on fixed planar NISQ hardware at moderate qubit counts---at the price of an exponential $\Omega(2^{m/2})$ sample overhead as $m$ increases~\cite{Chen2021}. Column-wise factorization $C_n = c_n^{\otimes m}$ and ancilla-free destructive diagonalization $U_n^{\otimes m}$ also underlie error-mitigated virtual distillation~\cite{Huggins2021,Koczor2021} and entanglement spectroscopy~\cite{Johri2017}. Notably, whereas Appendix~B of~\cite{Huggins2021} determined a $3$-copy diagonalizer numerically by optimizing a four-entangler ansatz to Frobenius error $\sim 5 \times 10^{-5}$ with a multi-term Pauli readout, extending the two-copy destructive SWAP test~\cite{GarciaEscartin2013,Cincio2018} below yields \emph{exact} analytical diagonalizers ($\tilde U_3$ in $8$ CNOTs and $U_5$ in just $5$ CNOTs per column) that simultaneously diagonalize $c_3$ and $Z^{(3)} = \frac{1}{3}(Z_1 + Z_2 + Z_3)$ with a single lookup-free modular bit-subtraction readout, achieving the strictly smaller eigenbasis variance~\eqref{eq:bernstein_var} ($v_n = \frac{1+p_n}{2} - p_n^2 < 1 - p_n^2$ for odd $n$) while trading 2D geometric locality for direct cross-copy column connectivity (natively suited to reconfigurable neutral-atom arrays, though requiring SWAP routing on fixed planar 2D grids):
+
+\begin{proposition}[Ancilla-Free Fixed-Order Constant-Depth Destructive Cyclic-Shift Protocol]
+\label{prop:destructive_Cn}
+For any fixed moment order $n \ge 2$, assuming direct cross-copy interaction per qubit column (interleaved placement or reconfigurable connectivity), the eigenbasis measurement of $C_n$ in Theorem~\ref{thm:renyi} requires \emph{no control ancillas, no global quantum Fourier transform ($\mathrm{QFT}_n$), and quantum circuit depth $\mathcal O_n(1)$ strictly independent of the system qubit count $m$} (since general $n$-qubit unitary synthesis scales exponentially in $n$, column-wise factorization is practically optimal at small orders $n \in \{2, 3, 4\}$). Specifically, $C_n$ factors across qubit positions as
+\begin{equation}
+    C_n = c_n^{(1)} \otimes c_n^{(2)} \otimes \cdots \otimes c_n^{(m)},
+\end{equation}
+where $c_n$ is the $n$-qubit cyclic shift on a single system wire across the $n$ copies. Applying a fixed local $n$-qubit diagonalizing unitary $U_n^{\otimes m}$ in parallel across all $m$ columns, measuring all $nm$ qubits destructively, reading local eigenphases $\kappa_j \in \{0, \dots, n-1\}$, and classically computing $\kappa = \sum_{j=1}^m \kappa_j \pmod n$ evaluates $Y = \cos(2\pi \kappa/n)$ with the exact variance~\eqref{eq:bernstein_var}.
+
+In particular, at $n = 3$ ($\omega_3 = e^{2\pi i/3}$), $c_3$ decomposes on $\{0, 1\}^3$ into two fixed states ($\ket{000}, \ket{111}$) and two $3$-cycles of Hamming weight $1$ and $2$:
+\[
+    \begin{aligned}
+    \ket{\psi_r^{(1)}} = \frac{\ket{100} + \omega_3^{-r}\ket{010} + \omega_3^{-2r}\ket{001}}{\sqrt{3}}, \\
+    \ket{\psi_r^{(2)}} = \frac{\ket{011} + \omega_3^{-r}\ket{101} + \omega_3^{-2r}\ket{110}}{\sqrt{3}} \\ (r = 0, 1, 2).
+    \end{aligned}
+\]
+Choosing $U_3$ to map $\ket{000}\mapsto\ket{000}$, $\ket{111}\mapsto\ket{100}$, $(\ket{\psi_0^{(1)}}, \ket{\psi_1^{(1)}}, \ket{\psi_2^{(1)}}) \mapsto (\ket{011}, \ket{001}, \ket{010})$, and $(\ket{\psi_0^{(2)}}, \ket{\psi_1^{(2)}}, \ket{\psi_2^{(2)}}) \mapsto (\ket{111}, \ket{101}, \ket{110})$, each measured $3$-bit column outcome $(b_{j,1}, b_{j,2}, b_{j,3}) \in \{0,1\}^3$ yields its local eigenphase via modular bit subtraction without lookup tables:
+\begin{equation}
+    \label{eq:u3_readout}
+    \kappa_j = (b_{j,3} - b_{j,2}) \bmod 3.
+\end{equation}
+Furthermore, $U_3$ admits the exact analytical gate decomposition
+\begin{equation}
+    \label{eq:u3_decomp}
+    \begin{aligned}
+    U_3 = (I_1 \otimes V'_{2,3})\,U_{\mathrm{4\text{-}CNOT}}\\ \times \mathrm{CNOT}_{1\to 2}\,\mathrm{CNOT}_{1\to 3},
+    \end{aligned}
+\end{equation}
+requiring at most $9$ CNOTs per qubit column ($2$ initial CNOTs, $4$ CNOTs in the relative-phase Toffoli core
+\[
+    \begin{aligned}
+    U_{\mathrm{4\text{-}CNOT}} = H_1 T_1\,\mathrm{CNOT}_{2\to 1}\,T_1^\dagger\,\mathrm{CNOT}_{3\to 1}\,T_1\\ \times\,\mathrm{CNOT}_{2\to 1}\,T_1^\dagger\,\mathrm{CNOT}_{3\to 1}\,H_1,
+    \end{aligned}
+\]
+and at most $3$ CNOTs via Cartan KAK synthesis~\cite{Vidal2004} for $V'_{2,3}$). Here $V'_{2,3}$ absorbs the control-only $\mathrm{CS}_{2,3} = \diag(1,1,1,i)$ tail of the standard $6$-CNOT Toffoli decomposition~\cite{Shende2009} (avoiding the naive $11$-CNOT count), and in the computational basis $\{\ket{00}, \ket{01}, \ket{10}, \ket{11}\}$ on qubits $(2, 3)$:
+\[
+    V'_{2,3} =
+    \begin{pmatrix}
+        1 & 0 & 0 & 0 \\
+        0 & \omega_3^2/\sqrt{3} & \omega_3/\sqrt{3} & i/\sqrt{3} \\
+        0 & \omega_3/\sqrt{3} & \omega_3^2/\sqrt{3} & i/\sqrt{3} \\
+        0 & 1/\sqrt{3} & 1/\sqrt{3} & i/\sqrt{3}
+    \end{pmatrix}.
+\]
+Crucially, because all qubits are measured immediately in the computational basis, left-multiplying $V'_{2,3}$ by the diagonal phase gate $D_{2,3} = \diag(1, 1, 1, e^{-i\pi/3})$ defines the measurement-equivalent unitary $\tilde U_3 = (I_1 \otimes D_{2,3})U_3$ (with $\tilde V'_{2,3} = D_{2,3} V'_{2,3}$), which leaves all computational-basis outcome probabilities---and hence both~\eqref{eq:u3_readout} and~\eqref{eq:u3_Z3} below---identically invariant. Whereas $V'_{2,3}$ has complex Makhlin invariant $G_1(V'_{2,3}) = \frac{1}{18} + i\frac{\sqrt{3}}{18} \notin \mathbb R$ requiring $3$ CNOTs, $\tilde V'_{2,3}$ attains real invariant $G_1(\tilde V'_{2,3}) = \frac{1}{36}$ with conjugate-symmetric magic-basis eigenvalues $\{e^{\pm i\arccos(5/6)}, e^{\pm i 2\pi/3}\}$, setting one canonical Weyl coordinate to zero and admitting an exact \emph{$2$-CNOT synthesis}~\cite{Shende2004}---reducing the column cost of $\tilde U_3$ to exactly \emph{$8$ CNOTs} ($8m$ CNOTs overall), as illustrated in Figure~\ref{fig:u3_circuit}. 
+
+Moreover, both $U_3$ and $\tilde U_3$ simultaneously and exactly diagonalize the symmetrized single-wire Pauli operator $Z^{(3)} = \frac{1}{3}(Z_1 + Z_2 + Z_3)$ as
+\begin{equation}
+    \label{eq:u3_Z3}
+    \begin{aligned}
+    U_3 Z^{(3)} U_3^\dagger = \diag\bigl(1,\, \tfrac{1}{3},\, \tfrac{1}{3},\, \tfrac{1}{3}\bigr)\\ \oplus \diag\bigl(-1,\, -\tfrac{1}{3},\, -\tfrac{1}{3},\, -\tfrac{1}{3}\bigr)
+    \end{aligned}
+\end{equation}
+(read directly from $(b_{j,1}, b_{j,2}, b_{j,3})$ as $(-1)^{b_{j,1}}$ when $b_{j,2}=b_{j,3}=0$ and $\frac{1}{3}(-1)^{b_{j,1}}$ otherwise), providing an exact analytical substitute for the numerical four-entangler ansatz in Appendix~B of~\cite{Huggins2021} for virtual distillation. (As shown in Remark~\ref{rem:c3_4cnot}, replacing majority Hamming-weight separation with $\mathbb F_2$ parity splitting reduces the joint $(c_3, Z^{(3)})$ CNOT count further to just $5$ CNOTs per column.)
+\end{proposition}
+
+\begin{figure*}[tbp]
+    \centering
+    \footnotesize
+    \begin{quantikz}[column sep=0.25cm, row sep=0.35cm]
+        \lstick{$q^{(1)}_j$} & \ctrl{2} & \ctrl{1} & \gate{H} & \targ{}   & \gate{T^\dagger} & \targ{}   & \gate{T} & \targ{}   & \gate{T^\dagger} & \targ{}   & \gate{T} & \gate{H} & \qw                                        & \meter{} & \rstick{$b_{j,1}$}\setwiretype{c} \\
+        \lstick{$q^{(2)}_j$} & \qw      & \targ{}  & \qw      & \qw       & \qw              & \ctrl{-1} & \qw      & \qw       & \qw              & \ctrl{-1} & \qw      & \qw      & \gate[2]{\tilde V'_{2,3}\text{ (2 CNOTs)}} & \meter{} & \rstick{$b_{j,2}$}\setwiretype{c} \\
+        \lstick{$q^{(3)}_j$} & \targ{}  & \qw      & \qw      & \ctrl{-2} & \qw              & \qw       & \qw      & \ctrl{-2} & \qw              & \qw       & \qw      & \qw      &                                            & \meter{} & \rstick{$b_{j,3}$}\setwiretype{c}
+    \end{quantikz}
+    \caption{Ancilla-free $8$-CNOT majority-ordered column diagonalizer $\tilde U_3$ applied in parallel across all $m$ qubit columns of $\tau^{\otimes 3}$ (Proposition~\ref{prop:destructive_Cn}), where $q_j^{(r)}$ denotes the $j$-th qubit wire of copy $r \in \{1, 2, 3\}$ (note that $\tau$ is generally entangled across columns $j$). Computational-basis outcomes $(b_{j,1}, b_{j,2}, b_{j,3})$ directly yield both the local cyclic-shift eigenphase $\kappa_j = (b_{j,3} - b_{j,2}) \bmod 3$ and the symmetrized observable $Z^{(3)}$ without lookup tables.}
+    \label{fig:u3_circuit}
+\end{figure*}
+
+\begin{proof}
+Every cycle of the permutation $c_n$ on $\{0, 1\}^n$ has a length dividing $n$, so all eigenvalues of $c_n$ are $n$-th roots of unity $\omega_n^{\kappa_j}$ ($\kappa_j \in \{0,\dots,n-1\}$). Because $C_n = c_n^{\otimes m}$, its eigenbasis is the tensor product of local eigenbases of $c_n$, and the global eigenvalue on outcome $(\kappa_1,\dots,\kappa_m)$ is $\prod_{j=1}^m \omega_n^{\kappa_j} = \omega_n^{\sum_{j=1}^m \kappa_j \bmod n}$, matching the variance~\eqref{eq:bernstein_var} with depth $\mathcal O_n(1)$ independent of $m$.
+
+For $n=3$, direct action of $c_3\ket{b_1 b_2 b_3} = \ket{b_3 b_1 b_2}$ gives $c_3\ket{\psi_r^{(1)}} = \omega_3^r\ket{\psi_r^{(1)}}$ and $c_3\ket{\psi_r^{(2)}} = \omega_3^r\ket{\psi_r^{(2)}}$. Applying $W = \mathrm{CCNOT}_{2,3\to 1}\,\mathrm{CNOT}_{1\to 2}\,\mathrm{CNOT}_{1\to 3}$ maps $\ket{000} \mapsto \ket{0,00}$, $\ket{111} \mapsto \ket{1,00}$, $(\ket{001}, \ket{010}, \ket{100}) \mapsto (\ket{0,01}, \ket{0,10}, \ket{0,11})$, and $(\ket{110}, \ket{101}, \ket{011}) \mapsto (\ket{1,01}, \ket{1,10}, \ket{1,11})$, decoupling qubit $1$ so that $W\ket{\psi_r^{(1)}} = \ket{0}\otimes\ket{\tilde\psi_r}$ and $W\ket{\psi_r^{(2)}} = \ket{1}\otimes\ket{\tilde\psi_r}$ with $\ket{\tilde\psi_r} = \frac{1}{\sqrt{3}}(\ket{11} + \omega_3^{-r}\ket{10} + \omega_3^{-2r}\ket{01})$. With $V_{2,3} = V'_{2,3}\,\mathrm{CS}_{2,3}^\dagger$, direct matrix multiplication confirms $V_{2,3}\ket{00} = \ket{00}$, $V_{2,3}\ket{\tilde\psi_0} = \ket{11}$, $V_{2,3}\ket{\tilde\psi_1} = \ket{01}$, and $V_{2,3}\ket{\tilde\psi_2} = \ket{10}$. Moreover, explicit evaluation on qubit~$1$ shows $U_{\mathrm{4\text{-}CNOT}}|_{b_2 b_3} = I_1$ for $(b_2, b_3) \in \{(0,0), (0,1), (1,0)\}$, whereas on $(b_2, b_3) = (1,1)$ we have $(T_1 X_1 T_1^\dagger X_1)^2 = \diag(-i, i) = -i Z_1$ and hence $H_1(-i Z_1)H_1 = -i X_1$; multiplying by $\mathrm{CS}_{2,3} = \diag(1,1,1,i)$ yields $(I_1 \otimes \mathrm{CS}_{2,3})\,U_{\mathrm{4\text{-}CNOT}} = \mathrm{CCNOT}_{2,3\to 1}$, so $(I_1 \otimes V'_{2,3})\,U_{\mathrm{4\text{-}CNOT}} = (I_1 \otimes V_{2,3})\,\mathrm{CCNOT}_{2,3\to 1}$. This establishes both~\eqref{eq:u3_decomp} and the readout rule~\eqref{eq:u3_readout} across all eight computational basis states.
+
+For the $8$-CNOT reduction, left multiplication by $I_1 \otimes D_{2,3}$ commutes with computational-basis projectors $\ket{b_1 b_2 b_3}\bra{b_1 b_2 b_3}$ and thus preserves all measurement probabilities. Direct evaluation of $\tilde U_{\mathrm{su}} = e^{-i\pi/6}\tilde V'_{2,3} \in \mathrm{SU}(4)$ (using $\det\tilde V'_{2,3} = e^{i2\pi/3}$) in the standard magic basis $Q_B$~\cite{Shende2004} yields $m = (Q_B^\dagger \tilde U_{\mathrm{su}} Q_B)^T(Q_B^\dagger \tilde U_{\mathrm{su}} Q_B)$ with $\Tr(m) = 2/3$ ($G_1 = 1/36$), $\Tr(m^2) = -2/9$, and conjugate-symmetric eigenvalues $\{e^{\pm i\arccos(5/6)}, e^{\pm i 2\pi/3}\}$. On the magic-basis coordinates $\{0,1,3\}$, $\mathrm{Im}(m)$ has closed-form eigenvectors proportional to $(1,-2,\sqrt{3})^T$ and $(\pm\sqrt{11}-2\sqrt{3}, (\pm\sqrt{11}-\sqrt{3})/2, 1)^T$, paired with $e_2$. This puts $\tilde V'_{2,3}$ into the canonical Weyl form $e^{i\pi/6}(A_l \otimes B_l)\exp\bigl(i(a_2 Y\otimes Y + a_3 Z\otimes Z)\bigr)(C_r \otimes D_r)$ ($a_1 = 0$, $a_{3,2} = \frac{\pi}{6} \pm \frac{1}{4}\arccos\frac{5}{6}$), which decomposes into exactly $2$ CNOTs via $(S_2\otimes S_3)\,\mathrm{CNOT}_{2\to 3}\,(R_x(-2a_2)\otimes R_z(-2a_3))\,\mathrm{CNOT}_{2\to 3}\,(S_2^\dagger\otimes S_3^\dagger)$ flanked by single-qubit gates~\cite{Shende2004}. Any trailing $R_z$ rotations on $(A_l, B_l)$ immediately preceding computational-basis measurement may be omitted on hardware; explicit Euler angles are listed in Appendix~\ref{app:circuit_angles}.
+
+Finally, since $\ket{000}, \ket{\psi_r^{(1)}}, \ket{111}, \ket{\psi_r^{(2)}}$ have definite Hamming weights $0, 1, 3, 2$ and hence exact $Z^{(3)}$ eigenvalues $+1, +\frac{1}{3}, -1, -\frac{1}{3}$, mapping them to $\ket{000}, \{\ket{001}, \ket{010}, \ket{011}\}, \ket{100}, \{\ket{101}, \ket{110}, \ket{111}\}$ immediately yields~\eqref{eq:u3_Z3} for both $U_3$ and $\tilde U_3$.
+\end{proof}
+
+\begin{remark}[Cyclic-Shift Orientation, Analytical $5$-CNOT Joint $(c_3, Z^{(3)})$ Diagonalizer $U_5$, and $4$-CNOT Pure-$p_3$ Reduction]
+\label{rem:c3_4cnot}
+First, under the opposite cyclic-shift convention $S^{(3)} = C_3^\dagger$ used in~\cite{Huggins2021}, $U_3$ and $\tilde U_3$ still diagonalize $c_3^\dagger$ identically with $\omega_3 \leftrightarrow \omega_3^{-1}$, leaving both the real estimator $\cos(2\pi\kappa/3)$ and~\eqref{eq:u3_Z3} unchanged.
+
+Second, within the majority-ordered scheme that separates Hamming weights $\{0, 1\}$ from $\{2, 3\}$ into $b_{j,1}$~\eqref{eq:u3_Z3}, the relative-phase Toffoli core plus $2$-CNOT block $\tilde V'_{2,3}$ naturally leads to an $8$-CNOT synthesis. Remarkably, if one instead separates Hamming weights by \emph{parity} ($\{0, 2\}$ vs.\ $\{1, 3\}$), simultaneous exact diagonalization of \emph{both} $c_3$ and $Z^{(3)}$ can be achieved analytically with only \emph{$5$ CNOTs per column} and zero $T$ gates in the three-qubit splitter. Specifically, because $c_3\ket{b_1 b_2 b_3} = \ket{b_3 b_1 b_2}$ acts $\mathbb F_2$-linearly on $\mathbb F_2^3$ with characteristic polynomial $x^3 - 1 = (x + 1)(x^2 + x + 1)$ over $\mathbb F_2$, the pure-$3$-CNOT Clifford parity-splitting circuit $L = \mathrm{CNOT}_{3\to 1}\,\mathrm{CNOT}_{1\to 2}\,\mathrm{CNOT}_{2\to 3}$ maps $(b_1, b_2, b_3) \mapsto (b_1 \oplus b_2 \oplus b_3,\, b_1 \oplus b_2,\, b_2 \oplus b_3)$, decoupling the invariant parity bit $y_1 = b_1 \oplus b_2 \oplus b_3$ and reducing $L c_3 L^{-1} = I_1 \otimes B_0$, where $B_0$ acts on qubits $(2, 3)$ as the $3$-cycle $\ket{01} \to \ket{10} \to \ket{11} \to \ket{01}$ (fixing $\ket{00}$). Diagonalizing $B_0$ with a $2$-qubit unitary $W_{2,3}$ that maps $\ket{00} \mapsto \ket{00}$ and its $3$-cycle eigenbasis $(\ket{\phi_0}, \ket{\phi_1}, \ket{\phi_2}) \mapsto (\ket{11}, \ket{01}, \ket{10})$ (where $\ket{\phi_r} = \frac{1}{\sqrt{3}}(\ket{01} + \omega_3^{-r}\ket{10} + \omega_3^{-2r}\ket{11})$ satisfies $B_0\ket{\phi_r} = \omega_3^r\ket{\phi_r}$, preserving the modular readout~\eqref{eq:u3_readout}) with diagonal output phase $\diag(1, 1, 1, e^{-i\pi/6})$ yields real Makhlin invariant $G_1(W_{2,3}) = 1/36$, giving a $2$-CNOT synthesis of $W_{2,3}$ (Appendix~\ref{app:circuit_angles}). Crucially, the resulting $5$-CNOT unitary $U_5 = (I_1 \otimes W_{2,3}) L$ satisfies not only $U_5 c_3 U_5^\dagger = I_1 \otimes \diag(1, \omega_3, \omega_3^2, 1)$, but \emph{also}
+\begin{equation}
+    \label{eq:u5_Z3}
+    \begin{aligned}
+    U_5 Z^{(3)} U_5^\dagger = \diag\bigl(1,\, -\tfrac{1}{3},\, -\tfrac{1}{3},\, -\tfrac{1}{3}\bigr)\\ \oplus \diag\bigl(-1,\, \tfrac{1}{3},\, \tfrac{1}{3},\, \tfrac{1}{3}\bigr),
+    \end{aligned}
+\end{equation}
+because parity $y_1 \in \{0, 1\}$ separates $\{0, 2\}$ from $\{1, 3\}$ while $(b_2, b_3) = (0, 0)$ vs.\ $(b_2, b_3) \ne (0, 0)$ separates $\{0, 3\}$ from $\{1, 2\}$, uniquely resolving all four Hamming weights (read as $(-1)^{b_{j,1}}$ when $b_{j,2}=b_{j,3}=0$ and $-\frac{1}{3}(-1)^{b_{j,1}}$ otherwise). An exhaustive Levenberg--Marquardt search across all $26$ non-redundant connected undirected $4$-CNOT 3-qubit skeletons finds no $4$-CNOT solution for the joint pair $(c_3, Z^{(3)})$ (minimum joint off-diagonal Frobenius residual $1.315$), strongly indicating that $5$ CNOTs is minimal for simultaneous $(c_3, Z^{(3)})$ diagonalization.
+
+Third, for pure-$p_3$ expressibility screening without $Z^{(3)}$ readout, wire~$1$ in $U_5$ requires no measurement at all and may simply be traced out (Figure~\ref{fig:u5_circuit}), cutting hardware readouts from $3m$ to $2m$. Furthermore, because $c_3$ alone has degenerate eigenspaces of dimensions $(4, 2, 2)$ for eigenvalues $(1, \omega_3, \omega_3^2)$, exploiting the additional freedom across the $4$-dimensional $+1$ eigenspace lowers the entangling cost further to only $4$ CNOTs per column (via a cyclic layout $\mathrm{CNOT}_{1\to 2} \to \mathrm{CNOT}_{2\to 3} \to \mathrm{CNOT}_{3\to 1} \to \mathrm{CNOT}_{1\to 2}$, verified numerically to Frobenius residual $2.04 \times 10^{-14}$ with explicit angles and $8$-entry phase lookup table in Appendix~\ref{app:circuit_angles}).
+\end{remark}
+
+\begin{figure}[tbp]
+    \centering
+    \footnotesize
+    \begin{quantikz}[column sep=0.24cm, row sep=0.35cm]
+        \lstick{$q^{(1)}_j$} & \qw      & \ctrl{1} & \targ{}   & \qw                                & \qw      & \rstick{\text{discard}} \\
+        \lstick{$q^{(2)}_j$} & \ctrl{1} & \targ{}  & \qw       & \gate[2]{W_{2,3}\text{ (2 CNOTs)}} & \meter{} & \rstick{$b_{j,2}$}\setwiretype{c} \\
+        \lstick{$q^{(3)}_j$} & \targ{}  & \qw      & \ctrl{-2} &                                    & \meter{} & \rstick{$b_{j,3}$}\setwiretype{c}
+    \end{quantikz}
+    \caption{Analytical $5$-CNOT diagonalizer $U_5 = (I_1 \otimes W_{2,3})L$ (Remark~\ref{rem:c3_4cnot}), where $q_j^{(r)}$ is the $j$-th qubit of copy $r$. When wire~$1$ is measured ($b_{j,1}$), $U_5$ simultaneously diagonalizes $(c_3, Z^{(3)})$ in just $5$ CNOTs without $T$ gates in $L$; for pure-$p_3$ screening, leaving wire~$1$ unmeasured (traced out) cuts qubit readouts from $3m$ to $2m$, while $(b_{j,2}, b_{j,3})$ directly yield $\kappa_j = (b_{j,3} - b_{j,2}) \bmod 3$ via~\eqref{eq:u3_readout}.}
+    \label{fig:u5_circuit}
+\end{figure}
+
+\begin{remark}[Hardware Noise Bias and Early \mbox{Fault-Tolerant} Regime in $U_5^{\otimes m}$ and $\tilde U_3^{\otimes m}$]
+Consider stochastic Pauli gate noise across the $N = c_{\mathrm{col}} m$ CNOTs ($c_{\mathrm{col}} \in \{8, 5, 4\}$) where each CNOT fails independently with probability $\epsilon_{\mathrm{2q}}$, giving error-free probability $(1-q) = (1-\epsilon_{\mathrm{2q}})^N$. Decomposing into error-free and faulty branches yields $\mathbb E[\hat p_3] = (1-q)p_3 + q\,\mathbb E_{\mathrm{err}}$; because the observable $Y_{\mathrm{op}} = \frac{1}{2}(C_3 + C_3^{-1})$ has spectrum $\{1, -\frac{1}{2}, -\frac{1}{2}\}$, every faulty branch satisfies $\mathbb E_{\mathrm{err}} \in [-\frac{1}{2}, 1]$, which implies the exact bound
+\[
+    \begin{aligned}
+    |\mathbb E[\hat p_3] - p_3| \le q \max\bigl\{1 - p_3,\, p_3 + \tfrac{1}{2}\bigr\} \le \tfrac{3}{2}q\\ = \tfrac{3}{2}\bigl(1 - (1-\epsilon_{\mathrm{2q}})^{N}\bigr)
+    \end{aligned}
+\]
+(refinable slightly to $q_1 + \tfrac{3}{2}q_{\ge 2}$ when faulty branches are restricted to single-wire Pauli insertions on one copy at the circuit input---e.g., idle dephasing---where $\mathbb E_{\mathrm{err}} = \Tr\bigl((P\tau P)\tau^2\bigr) \ge 0$; for two-qubit CNOT Pauli failures, the cross-copy expectation sign is not guaranteed for column-entangled $\tau$ and remains covered by the unconditional $\tfrac{3}{2}q$ bound, while SPAM errors on the input/readout wires contribute an additional $\mathcal O(m\epsilon_{\mathrm{SPAM}})$ bias). Since impossibility is certified whenever $\hat p_3 \le t_{K,3} - \gamma/2$, unmitigated noise creating a downward bias could induce a false-positive impossibility flag; rigorous certification therefore requires comparing a noise-compensated upper bound $\hat p_3 + \delta_{\mathrm{noise}}$ against $t_{K,3} - \gamma/2$. Quantitatively, at $m = 100$:
+(i)~for $8$-CNOT $\tilde U_3^{\otimes m}$ ($N = 800$), keeping the worst-case absolute additive bias below $0.10$ ($\tfrac{3}{2}q \le 0.10$) requires $\epsilon_{\mathrm{2q}} \lesssim 8.6 \times 10^{-5}$, while keeping raw multiplicative attenuation below $10\%$ ($q \le 0.10$) permits $\epsilon_{\mathrm{2q}} \lesssim 1.3 \times 10^{-4}$;
+(ii)~for the $5$-CNOT joint diagonalizer $U_5^{\otimes m}$ ($N = 500$), these thresholds relax to $\epsilon_{\mathrm{2q}} \lesssim 1.4 \times 10^{-4}$ (additive) and $2.1 \times 10^{-4}$ (attenuation); and
+(iii)~for $4$-CNOT $c_3$-only screening ($N = 400$), they double relative to $\tilde U_3$ to $\epsilon_{\mathrm{2q}} \lesssim 1.7 \times 10^{-4}$ and $2.6 \times 10^{-4}$. Unmitigated $m \sim 100$ execution thus targets the early fault-tolerant regime rather than current NISQ devices ($\epsilon_{\mathrm{2q}} \sim 10^{-3}$), where these circuits apply directly to $m \lesssim 10\text{--}20$ or with error mitigation.
+\end{remark}
+
+\begin{table*}[tbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{4.5pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{ccccccc}
+        \toprule
+        \tabcell{\textbf{Order}\\$n$} & 
+        \tabcell{\textbf{Moment}\\$p_n$} & 
+        \tabcell{\textbf{Threshold}\\$t_{1,n}$} & 
+        \tabcell{\textbf{Margin}\\$\gamma_n$} & 
+        \tabcell{\textbf{Bound}\\$r \ge$} & 
+        \tabcell{\textbf{\% of}\\$T_1$} & 
+        \tabcell{\textbf{Sample Ratio vs.\ $n=2$ (SWAP)}\\\textbf{Hoeff.\ (Uncond.\ / Oracle Bern.)}} \\
+        \midrule
+        $n = 2$ (SWAP) & $0.5767$ & $0.7225$ & $0.1458$ & $0.2406$ & $83.7\%$ & $1.00$ (baseline) \\
+        $\mathbf{n = 3}$ & $\mathbf{0.3798}$ & $\mathbf{0.6141}$ & $\mathbf{0.2343}$ & $\mathbf{0.2758}$ & $\mathbf{96.0\%}$ & $\mathbf{0.33}$ ($\mathbf{0.34}$ uncond.\ / $\mathbf{0.49}$ oracle) \\
+        $n = 4$ & $0.2625$ & $0.5220$ & $0.2595$ & $0.2842$ & $98.9\%$ & $0.63$ \\
+        $n = 5$ & $0.1849$ & $0.4437$ & $0.2588$ & $0.2865$ & $99.7\%$ & $0.65$ ($0.51$ unified) \\
+        $n = 6$ & $0.1312$ & $0.3771$ & $0.2459$ & $0.2871$ & $99.9\%$ & $1.05$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Performance of R\'enyi-$n$ H\"older certificates in the peaked-spectrum regime on the 3-qubit Heisenberg thermal state~\eqref{eq:heisenberg_H} ($K = 1$, $\epsilon = 0.15$, exact $T_1 \approx 0.2874$). The rightmost column reports the Hoeffding total-copy upper-bound ratio $n N_{\mathrm{Hoeff}}^{(n)}/(2 N_{\mathrm{Hoeff}}^{(2)})$ using exact odd-$n$ support widths ($w_3 = 3/2$, $w_5 = 1 + \cos(\pi/5)$); because $2w_n^2 = 8\bar v_n$ identically for all even $n$ and at $n = 3$ ($4.5 = 4.5$), the unified rule~\eqref{eq:renyi_complexity} selects Hoeffding at $n \in \{2, 3, 4, 6\}$, whereas at $n = 5$ ($2w_5^2 \approx 6.545 > 8\bar v_5 = 4.5$) unconditional Bernstein reduces the unified copy ratio to $0.51$. At $n = 3$, the bound recovers $96\%$ of the exact floor while cutting the Hoeffding upper bound by $\approx 67\%$, the unconditional Bernstein bound ($\bar v_3 = 9/16$, $\bar v_2 = 1$) by $\approx 66\%$, and the oracle exact-variance Bernstein bound ($v_3, v_2$) by $\approx 51\%$ (approachable in practice via empirical Bernstein) relative to $n = 2$.}
+    \label{tab:renyi}
+\end{table*}
+
+\paragraph{Exact Efficiency Criterion and Applicability Regimes ($n=3$ vs.\ $n=2$).}
+Comparing the Hoeffding total-copy upper bounds $3 N_{\mathrm{Hoeff}}^{(3)} < 2 N_{\mathrm{Hoeff}}^{(2)}$ from~\eqref{eq:renyi_complexity} at each order's realized oracle margin $\gamma = \gamma_n = t_{K,n}(\epsilon) - p_n$---i.e., at equal certification tolerance $\epsilon$---(with $w_3 = 3/2$ and $w_2 = 2$, so $3 \cdot 4.5/\gamma_3^2 < 2 \cdot 8/\gamma_2^2$) yields an explicit, exact selection criterion: R\'enyi-$3$ reduces the Hoeffding total-copy upper bound relative to the two-copy SWAP test whenever
+\begin{equation}
+    \label{eq:renyi3_criterion}
+    \frac{\gamma_3}{\gamma_2} > \frac{3\sqrt{6}}{8} \approx 0.9186.
+\end{equation}
+Note that $2w_n^2 = 8\bar v_n$ holds identically at $n=2$ ($8=8$) and $n=3$ ($4.5=4.5$), so the minimum in~\eqref{eq:renyi_complexity} selects Hoeffding at $n \in \{2, 3\}$; unconditional Bernstein adds the linear term $4w_n/(3\gamma_n)$ and therefore approaches the same ratio threshold $3\sqrt{6}/8$ asymptotically as $\gamma_n \to 0$ (whereas practical improvements below Hoeffding at $n=2,3$ rely on empirical Bernstein estimation approaching the oracle variances $v_n$). This criterion highlights three distinct spectral regimes:
+\begin{enumerate}
+    \item \textbf{Peaked Spectra ($K=1$, $p_3 \ll p_2$ with substantial $p_2$):} For the Heisenberg benchmark~\eqref{eq:heisenberg_H} (Table~\ref{tab:renyi}),~\eqref{eq:renyi3_criterion} holds not only near threshold $\epsilon = 0.15$ ($\gamma_3/\gamma_2 = 1.607$, Hoeffding bound ratio $0.33$, unconditional Bernstein ratio $0.34$, oracle Bernstein ratio $0.49$) but even in the limit $\epsilon \to 0$ ($\gamma_3/\gamma_2 = (1 - 0.3798)/(1 - 0.5767) = 1.465 > 0.9186$, Hoeffding bound ratio $0.39$, yielding $61\%$ reduction in the sample upper bound). Thus, the upper-bound advantage of $n=3$ is governed by spectral peakedness rather than proximity to $1 - \lambda_1$. For very large $n$, $\gamma_n \le (1-\epsilon)^n$ enforces exponential sample growth $\mathcal O(n(1-\epsilon)^{-2n})$.
+    \item \textbf{Broad Macroscopic Spectra ($\lambda_1 \ll 1/K$, typical at $m \gg 16$):} When the target spectrum is broadly spread over many levels $M \gg K$ (e.g., high-temperature thermal states), $p_2$ and $p_3$ are both small, so $\gamma_3/\gamma_2 \approx (1-\epsilon)$. At $\epsilon = 0.15$, $\gamma_3/\gamma_2 \approx 0.85 < 0.9186$: evaluating the unified bound~\eqref{eq:renyi_complexity} (where Hoeffding dominates Bernstein at large $\gamma_n \gtrsim 0.6$) for a flat $M$-level spectrum gives $n=2$ bound $0.9000$ vs.\ $n=3$ bound $0.9536$ (true $T_1 = 0.9900$) at copy-bound ratio $N_{\mathrm{copies}}^{(3)}/N_{\mathrm{copies}}^{(2)} \approx 1.14$ for $M=100$, and $n=2$ bound $0.9684$ vs.\ $n=3$ bound $0.9900$ at ratio $\approx 1.16$ for $M=1000$. However, comparing the asymptotic variance scaling ($\frac{3 v_3/\gamma_3^2}{2 v_2/\gamma_2^2} \to \frac{3}{4(1-\epsilon)^2}$ as $p_2, p_3 \to 0$, since $v_3 \to 1/2$ vs.\ $v_2 \to 1$) shows that $n=3$ reaches near-parity ($\approx 1.04$) at $\epsilon = 0.15$ and strictly requires \emph{fewer} copies asymptotically than $n=2$ even on maximally mixed states whenever $\epsilon < 1 - \frac{\sqrt{3}}{2} \approx 0.134$. Thus, for broad macroscopic spectra at looser tolerances ($\epsilon \ge 0.134$), $n=2$ remains slightly more copy-efficient, whereas $n=3$ excels on peaked spectra satisfying~\eqref{eq:renyi3_criterion} and on high-precision tests ($\epsilon < 0.134$).
+    \item \textbf{Rank $K \ge 2$ Limitations:} For $K \ge 2$, R\'enyi-$n$ improves upon purity on flat macroscopic spectra where $\lambda_1 \ll 1/K$ (approaching $1 - K/M$ vs.\ $1 - \sqrt{K/M}$), but becomes trivial whenever $\lambda_1 > 1/K$ (since $K^{1-1/n}p_n^{1/n} \to K\lambda_1 > 1$) and need not be monotonic in $n$ (e.g., for $\lambda = (0.5, 0.3, 0.2)$ and $K=2$, $B_2 = 0.1282$, $B_3 = 0.1382$, $B_4 = 0.1282 \to 0$). Extracting non-trivial bounds for peaked spectra at $K \ge 2$ without full tomography requires combining multiple moments $\{\hat p_2, \dots, \hat p_n\}$ via Proposition~\ref{prop:moment_lp} below.
+\end{enumerate}
+
+\section{Shot-Noise-Tolerant Multi-Moment LP Relaxation}
+\label{sec:moment_lp}
+
+\begin{proposition}[Shot-Noise-Tolerant \mbox{Multi-Moment} Convex LP Relaxation]
+\label{prop:moment_lp}
+Let empirical moment estimates $\{\hat p_2, \dots, \hat p_n\}$ satisfy simultaneous confidence bounds $|\hat p_r - p_r| \le \delta_r$ ($r = 2, \dots, n$) with joint probability $\ge 1 - \nu$ via Hoeffding/Bernstein and a union bound (where $\delta_r$ must also absorb any residual systematic shift remaining after hardware noise compensation). Define the weak-$*$ compact convex set of nonnegative Borel measures on $[0, 1]$ compatible with the empirical counting measure $\mu_\tau = \sum_{j=1}^d \delta_{\lambda_j}$ of total mass $d$:
+\[
+    \begin{aligned}
+    \mathcal M_d^{\mathrm{CI}}(\hat p, \delta) = \Bigl\{\mu \ge 0 \text{ on } [0, 1] : \mu([0, 1]) = d,\\ \int_0^1 x\,d\mu(x) = 1,\\ \Bigl|\int_0^1 x^r\,d\mu(x) - \hat p_r\Bigr| \le \delta_r\ (r = 2,\dots,n)\Bigr\}.
+    \end{aligned}
+\]
+Then, with probability at least $1 - \nu$, any rank-$K$ generator satisfies the continuous convex relaxation bound
+\begin{equation}
+    \label{eq:moment_lp}
+    \begin{aligned}
+    r \ge 1 - s_K^{\max}, \quad
+    s_K^{\max} := \min_{t \in [0, 1]} \Bigl[ K t\\ + \max_{\mu \in \mathcal M_d^{\mathrm{CI}}(\hat p, \delta)} \int_0^1 (x - t)_+\,d\mu(x) \Bigr].
+    \end{aligned}
+\end{equation}
+Moreover, for any fixed $t \in [0, 1]$ and any degree-$n$ polynomial minorant $Q(x) = \sum_{r=0}^n c_r x^r \le \min(x, t)$ on $[0, 1]$ (equivalently majorant $P(x) = x - Q(x) \ge (x-t)_+$), $r$ satisfies the explicit conservative dual certificate
+\begin{equation}
+    \label{eq:moment_lp_dual}
+    r \ge c_0 d + c_1 + \sum_{r=2}^n \bigl(c_r\hat p_r - |c_r|\delta_r\bigr) - Kt.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+Replacing exact equalities $\int_0^1 x^r\,d\mu = \hat p_r$ with tolerance intervals $|\int_0^1 x^r\,d\mu - \hat p_r| \le \delta_r$ prevents $\mathcal M_d^{\mathrm{CI}}(\hat p, \delta)$ from becoming empty under finite-shot fluctuations and guarantees $\mu_\tau \in \mathcal M_d^{\mathrm{CI}}(\hat p, \delta)$ with probability $\ge 1 - \nu$. Applying Ky Fan's variational representation $\sum_{j=1}^K \lambda_j = \min_{t \in [0,1]}\bigl[Kt + \sum_{j=1}^d (\lambda_j - t)_+\bigr]$ to $\mu_\tau$ gives $r \ge 1 - s_K^{\max}$ in~\eqref{eq:moment_lp}. Because the objective is convex in $t \in [0, 1]$ and continuous linear in $\mu$, Sion's minimax theorem justifies swapping $\min_t \max_\mu = \max_\mu \min_t$; dropping the discrete restriction that $\mu$ consist of $d$ unit-weight atoms yields a continuous convex LP/SDP. Equivalently, via $(x-t)_+ = x - \min(x,t)$ and $\int_0^1 x\,d\mu = 1$, dualizing to $Q(x) = x - P(x) \le \min(x, t)$ maximizes the worst-case dual objective $\inf_{\mu\in\mathcal M_d^{\mathrm{CI}}}\int_0^1 Q\,d\mu - Kt \le 1 - s_K^{\max} \le r$, which is bounded below by~\eqref{eq:moment_lp_dual} (with equality at $\delta = 0$). From the computational standpoint, by the Markov--Luk\'acs theorem~\cite{Karlin1966,Krein1977}, the semi-infinite polynomial constraints $x - Q(x) \ge 0$ on $[0, t]$ and $t - Q(x) \ge 0$ on $[t, 1]$ admit exact weighted sum-of-squares (SOS) representations for any fixed $t \in (0, 1)$, reducing the dual problem to an exact $\mathcal O(n)$-dimensional semidefinite program (SDP) free of grid discretization error (see~\cite{Yu2021} for related Hankel-moment criteria in entanglement certification).
+\end{proof}
+
+\paragraph{Proof-of-Principle Benchmark at $d=8$ ($K=2$) and Memory Lower Bounds.}
+Evaluating~\eqref{eq:moment_lp} on our Heisenberg benchmark~\eqref{eq:heisenberg_H} ($d = 8$, $K = 2$, exact $T_2 = 0.02531$) highlights both its exact relaxation power and the required moment order: here, Proposition~\ref{prop:purity_tight} is inapplicable ($p_2 = 0.5767 > 1/2$) and all single-moment H\"older certificates collapse trivially ($1 - \sqrt{2p_2} = -0.074 \to 0$, $1 - 2^{2/3}p_3^{1/3} = -0.150 \to 0$). At order $n = 3$ ($p_1 = 1, p_2 = 0.5767, p_3 = 0.3798$), the continuous relaxation remains trivial ($s_2^{\max} = 1$, $r \ge 0$) because fractional atom weights allow a two-atom measure $0.5579\,\delta_{0.8148} + 1.4421\,\delta_{0.3782} + 6\,\delta_0$ of active mass $2$ to match $p_1, p_2, p_3$. Passing to order $n = 4$ ($p_4 = 0.2625$), however, forces the $3\times 3$ Hankel positivity condition $\det\bigl(\begin{smallmatrix} W & 1 & p_2 \\ 1 & p_2 & p_3 \\ p_2 & p_3 & p_4 \end{smallmatrix}\bigr) \ge 0$ on the active mass $W := \mu((0, 1]) \le d$ supported away from $x = 0$ (since atoms at $0$ do not enter $p_1, \dots, p_4$) to satisfy $W \ge 2.2769 > K = 2$, breaking triviality (since achieving $s_2^{\max} = 1$ requires some $\mu \in \mathcal M_8^{\mathrm{CI}}$ with $\mu((0, 1]) \le 2$): strong duality over the continuous interval $[0, 1]$ (witnessed analytically without grid approximation by the extremal primal measure $0.9986\,\delta_{0.7128} + 1.0014\,\delta_{0.2630} + 6\,\delta_{0.00415}$ and dual degree-$4$ minorant polynomial $Q(x) = t - A(x-x_1)^2(x-x_2)^2 = \sum_{r=0}^4 c_r x^r \le \min(x, t)$ with $t \approx 0.0989, A \approx 2.818$, corresponding to majorant $P(x) = x - Q(x) \ge (x-t)_+$ with violation $\le 0$ to machine precision) delivers the exact continuous-LP certificate $r \ge 1 - s_2^{\max} \approx 0.02490$, recovering $98.4\%$ of the true floor $T_2 = 0.02531$ (relaxation gap only $4.1\times 10^{-4}$). Moreover, even using the fixed dual polynomial $Q(x)$ directly in~\eqref{eq:moment_lp_dual} with uniform shot-noise tolerances $\delta_r = 5\times 10^{-4}$ (or $10^{-3}$), the dual sensitivity $\sum_{r=2}^4 |c_r| \approx 12.06$ strictly guarantees $r \ge 0.0189$ ($74.5\%$ of $T_2$) or $r \ge 0.0128$ ($50.7\%$ of $T_2$) without re-optimizing $Q(x)$. Achieving $\delta_r = 5\times 10^{-4}$ jointly across $p_2, p_3, p_4$ at $\nu = 0.01$, however, incurs high sample overhead on this tightly peaked state: for $p_4$ ($w_4 = 2$) alone, Hoeffding's bound requires $N_4 \approx w_4^2 \ln(6/\nu)/(2\delta_4^2) \approx 5.1\times 10^7$ groups ($\approx 2.05\times 10^8$ copies, and $\sim 1.2\times 10^8$ copies even under oracle Bernstein variance $v_4 \approx 0.60$). Note also that all polynomial-copy R\'enyi-$n$ guarantees assume coherent $n$-copy measurements (quantum memory); any scheme without quantum memory incurs an exponential sample lower bound $\Omega(2^{m/2})$ already for constant-error purity testing~\cite{Chen2021}.
+
+\paragraph{Dimension Scaling and the $c_0 = 0$ Boundary Condition in~\eqref{eq:moment_lp_dual}.}
+Notice that any minorant $Q(x) \le \min(x, t)$ on $[0, 1]$ must satisfy $c_0 = Q(0) \le \min(0, t) = 0$. On the $d=8$ benchmark above, the optimal polynomial exhibits $c_0 \approx -6.4\times 10^{-5} < 0$; evaluating a dual polynomial with strictly negative $c_0$ directly in~\eqref{eq:moment_lp_dual} at macroscopic dimension $d = 2^m$ would drive the term $c_0 d$ sharply negative. For $d \gg 1$, the excess measure mass $(d - W)$ concentrates near $x \to 0^+$, corresponding to imposing the boundary condition $c_0 = Q(0) = 0$ (i.e., a dimension-independent relaxation on $(0, 1]$ subject to $\mu((0,1]) \le d$). Even in the $d \to \infty$ limit ($c_0 = 0$) for the same exact moments $p_2, p_3, p_4$, the re-optimized LP bound yields $r \ge 0.02452$ ($96.9\%$ of $T_2$, compared with $98.4\%$ at $d=8$), showing that the continuous LP relaxation does not collapse as Hilbert-space dimension $d = 2^m$ grows.
+
+\paragraph{Practical $n = 3$ Regime on Spiked Noisy States.}
+While the tightly peaked Heisenberg state above ($T_2 \approx 0.025$) serves mainly as a high-precision proof-of-principle, Proposition~\ref{prop:moment_lp} becomes directly practical already at order $n = 3$---using only the $2$- and $3$-copy protocols of Section~\ref{sec:renyi}---on dominant pure components corrupted by depolarizing or thermal background noise. As a concrete illustration, consider any target state on $m \ge 5$ qubits ($d = 2^m \ge 32$) with leading weight $\lambda_1 = 0.72$ and a diffuse tail of $28$ equal eigenvalues $\lambda_2 = \cdots = \lambda_{29} = 0.01$. For rank $K = 2$, the exact spectral tail is substantial ($T_2(\tau) = 1 - (0.72 + 0.01) = 0.27$), whereas $p_2 = 0.5212 > 1/2$ and $p_3 \approx 0.3733$. Here, Proposition~\ref{prop:purity_tight} is inapplicable ($p_2 > 1/2$) and \emph{every} single-moment R\'enyi-$n$ bound collapses to zero for all $n \ge 2$ (since $2^{1-1/n}p_n^{1/n} \ge \sqrt{2}\lambda_1 \approx 1.018 > 1$). Yet at $n = 3$, the Markov--Krein upper principal representation~\cite{Karlin1966,Krein1977} on $[0, 1]$ (supported at $x_1 = 1$ and $x_2 = (p_2 - p_3)/(1 - p_2) \approx 0.3090$) already forces any compatible measure to carry active mass $W \ge 2.55 > K = 2$. Explicitly, setting $c_0 = 0$ and choosing the analytical cubic minorant $Q(x) = t\bigl[1 - (1 - x/x_*)^2(1 - x)\bigr]$ with $t = x_*/(x_* + 2)$ guarantees $t - Q(x) = \frac{t}{x_*^2}(x-x_*)^2(1-x) \ge 0$ and $1 - Q(x)/x \ge 0$ on all of $[0, 1]$ (since $Q(x)/x$ is a convex quadratic bounded by $\max\{Q'(0), Q(1)\} = \max\{1, t\} = 1$). Evaluating~\eqref{eq:moment_lp_dual} at $x_* = 0.37$ ($t \approx 0.1561$, $c_1 = 1$, $c_2 \approx -1.9843$, $c_3 \approx 1.1404$, dual sensitivity $|c_2| + |c_3| \approx 3.12$) certifies $r \ge 0.0792$ with exact moments for \emph{all} $m \ge 5$, and $r \ge 0.0480$ under uniform tolerances $\delta_2 = \delta_3 = 10^{-2}$. At $\nu = 0.01$ ($\ln(4/\nu)$ union bound), Hoeffding requires only $N_2 \approx 1.20 \times 10^5$ pairs and $N_3 \approx 6.74 \times 10^4$ triples ($\approx 4.4 \times 10^5$ copies total, or $\approx 3.75 \times 10^5$ copies under oracle Bernstein variances $v_2 \approx 0.728, v_3 \approx 0.547$)---reducing the sample overhead by nearly three orders of magnitude relative to the Heisenberg benchmark.
+
+\section{Monotonic and Extensive-Safe Gibbs Tail Brackets Without Full Diagonalization}
+\label{sec:gibbs}
+
+When a target Gibbs state $\tau_\beta = e^{-\beta H}/Z(\beta)$ ($\beta > 0$) is specified by a local macroscopic Hamiltonian ($m \gg 16$), exact diagonalization is infeasible. We present two complementary approaches: a two-sided monotonic bracket for moderate systems where two-sided level estimates exist, and extensive-safe $\mathcal O(m)$ macroscopic lower bounds scaling to $m \ge 100$ qubits.
+
+\begin{proposition}[Monotonic Gibbs Tail Bracket]
+\label{prop:temple_kato}
+Fix $\beta > 0$. Given valid energy bounds $E_j^{\mathrm{low}} \le E_j \le E_j^{\mathrm{up}}$ ($j = 1,\dots,K$) and $0 < Z_{\mathrm{exc}}^{\min} \le \sum_{j=K+1}^d e^{-\beta E_j} \le Z_{\mathrm{exc}}^{\max}$, expressing the spectral tail as
+\begin{equation}
+    \label{eq:monotonic_gibbs}
+    \begin{aligned}
+    T_K(\tau_\beta) = \frac{Z_{\mathrm{exc}}}{\sum_{j=1}^K e^{-\beta E_j} + Z_{\mathrm{exc}}}\\ = \left(1 + \frac{\sum_{j=1}^K e^{-\beta E_j}}{Z_{\mathrm{exc}}}\right)^{-1}
+    \end{aligned}
+\end{equation}
+yields the certified spectral tail interval
+\begin{equation}
+    \label{eq:gibbs_bracket}
+    \begin{aligned}
+    \left(1 + \frac{\sum_{j=1}^K e^{-\beta E_j^{\mathrm{low}}}}{Z_{\mathrm{exc}}^{\min}}\right)^{-1} \le T_K(\tau_\beta)\\ \le \left(1 + \frac{\sum_{j=1}^K e^{-\beta E_j^{\mathrm{up}}}}{Z_{\mathrm{exc}}^{\max}}\right)^{-1}.
+    \end{aligned}
+\end{equation}
+For $K=1$, whenever a trial state $\ket{\psi_1}$ satisfies $\mu_1 = \bra{\psi_1}H\ket{\psi_1} < \Gamma_1$ against a rigorous lower bound $\Gamma_1 \le E_2$ on the first excited level, Temple's inequality~\cite{Temple1928} provides $E_1^{\mathrm{low}} = \mu_1 - \frac{\sigma_1^2}{\Gamma_1 - \mu_1}$ with $\sigma_1^2 = \bra{\psi_1}(H - \mu_1)^2\ket{\psi_1}$ (while for $K \ge 2$ or clustered/degenerate spectra, subspace generalizations such as Kato--Lehmann--Goerisch bounds~\cite{Kato1949,Lehmann1949,Goerisch1985} are required).
+\end{proposition}
+
+\paragraph{Proof-of-Concept Demonstration via Weyl Perturbation ($m < 20$).}
+To illustrate Proposition~\ref{prop:temple_kato} without invoking any eigenvalues of $H$, consider a $3$-qubit transverse-field Ising model (TFIM) $H = H_0 + V$ at $\beta = 0.5$, where
+\begin{equation}
+    \label{eq:tfim}
+    \begin{aligned}
+    H_0 = -\sum_{i=1}^m Z_i - J\sum_{i=1}^{m-1} Z_i Z_{i+1}, \\ V = -h_x\sum_{i=1}^m X_i \quad (J = 0.5,\ h_x = 0.15),
+    \end{aligned}
+\end{equation}
+with $m=3$. Because $H_0$ is diagonal in the computational basis, its exact spectrum $E^{(0)} = \{-4, -1, -1, 0, +1, +1, +2, +2\}$ is read off directly, giving $Z_{\mathrm{exc}}^{(0)} = \sum_{j=2}^8 e^{-0.5 E_j^{(0)}} \approx 6.2463$. Since $\normop{V} \le 0.15 \times 3 = 0.45$, Weyl's inequality rigorously guarantees $|E_j(H) - E_j^{(0)}| \le 0.45$ for all $j$, yielding $\Gamma_1 = E_2^{(0)} - 0.45 = -1.45 \le E_2(H)$, $Z_{\mathrm{exc}}^{\min} = e^{-0.225} Z_{\mathrm{exc}}^{(0)} \approx 4.9877$, and $Z_{\mathrm{exc}}^{\max} = e^{+0.225} Z_{\mathrm{exc}}^{(0)} \approx 7.8223$. Evaluating $\ket{\psi_1} = \ket{000}$ gives $\mu_1 = -4.0 < \Gamma_1$ and $\sigma_1^2 = 0.0675$; Temple's bound yields $E_1^{\mathrm{low}} = -4.0265$, and taking the Rayleigh--Ritz variational upper bound $E_1^{\mathrm{up}} = \min\{E_1^{(0)} + \normop{V},\, \mu_1\} = \mu_1 = -4.0$ in~\eqref{eq:gibbs_bracket} certifies $0.3998 \le T_1(\tau_\beta) \le 0.5142$ (bracketing the exact $T_1 \approx 0.4564$) without diagonalizing $H$. Note, however, that because $\normop{V} = h_x m$ scales extensively while the bare gap $E_2^{(0)} - E_1^{(0)} = 3.0$ is constant, the global Weyl gap condition $\mu_1 < \Gamma_1$ holds only for $m < 20$.
+
+\paragraph{Extensive-Safe Macroscopic Screening ($m \ge 20, 100, \dots$).}
+To scale rigorous screening to truly macroscopic registers ($m \gg 16$) without suffering from extensive perturbation norm growth $\normop{V} = \mathcal O(m)$, we combine the \emph{Peierls--Bogoliubov inequality} (convexity of the free energy) with \emph{Anderson's local operator splitting}~\cite{Anderson1951} for min-entropy bounds and with the \emph{Golden--Thompson inequality}~\cite{Golden1965,Thompson1965} for purity amplification:
+
+\begin{proposition}[Extensive-Safe Macroscopic Gibbs Lower Bounds]
+\label{prop:macroscopic_gibbs}
+Fix $\beta > 0$ and let $H = H_0 + V$ be a macroscopic Hamiltonian where $H_0$ is classically tractable (e.g., diagonal in the computational basis with partition function $Z_0(\beta)$ and Gibbs state $\tau_0 = e^{-\beta H_0}/Z_0(\beta)$). Then:
+\begin{enumerate}
+    \item \textbf{Peierls--Bogoliubov / Anderson Min-Entropy Bound:} If $H$ admits a local bond/site decomposition $H = \sum_c H_c$ yielding an extensive lower bound $E_1(H) \ge E_1^{\mathrm{low}} := \sum_c \lambda_{\min}(H_c)$, then
+    \begin{equation}
+        \label{eq:macro_bound}
+        \begin{aligned}
+        T_K(\tau_\beta) \ge \max\Bigl\{0,\; 1 - K\,\lambda_1(\tau_\beta)\Bigr\}\\ \ge \max\Bigl\{0,\; 1 - K\,\frac{e^{-\beta E_1^{\mathrm{low}}}}{Z_0(\beta)\,e^{-\beta\Tr(\tau_0 V)}}\Bigr\}.
+        \end{aligned}
+    \end{equation}
+    \item \textbf{Golden--Thompson Purity Bound:} Pairing the Peierls--Bogoliubov denominator bound with the Golden--Thompson inequality $\Tr(e^{A+B}) \le \Tr(e^A e^B)$~\cite{Golden1965,Thompson1965} gives
+    \begin{equation}
+        \label{eq:gt_purity_bound}
+        p_2(\tau_\beta) = \frac{Z(2\beta)}{Z(\beta)^2} \le \frac{\Tr\bigl(e^{-2\beta H_0} e^{-2\beta V}\bigr)}{Z_0(\beta)^2\,e^{-2\beta\Tr(\tau_0 V)}},
+    \end{equation}
+    and hence $T_K(\tau_\beta) \ge \max\bigl\{0,\; 1 - \sqrt{K\,p_2(\tau_\beta)}\bigr\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For~(1), because $T_K(\tau_\beta) = 1 - \sum_{j=1}^K \lambda_j \ge 1 - K\lambda_1 = 1 - K e^{-\beta E_1(H)}/Z(\beta)$, we apply Anderson's decomposition~\cite{Anderson1951}, $E_1(H) \ge \sum_c \lambda_{\min}(H_c) = E_1^{\mathrm{low}}$, together with the Peierls--Bogoliubov inequality~\cite{Peierls1938, Bogolyubov1958} (Jensen's inequality applied to the Gibbs variational principle), $Z(\beta) \ge Z_0(\beta) e^{-\beta \Tr(\tau_0 V)}$, yielding~\eqref{eq:macro_bound}. For~(2), squaring the same Peierls--Bogoliubov bound bounds $Z(\beta)^2$ from below, while Golden--Thompson~\cite{Golden1965,Thompson1965} yields $Z(2\beta) = \Tr(e^{-2\beta(H_0 + V)}) \le \Tr(e^{-2\beta H_0} e^{-2\beta V})$ from above, giving~\eqref{eq:gt_purity_bound}; the spectral-tail bound then follows from $T_K \ge 1 - \sqrt{K p_2}$ (Theorem~\ref{thm:renyi} at $n = 2$).
+\end{proof}
+
+\begin{table*}[tp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{cccccc}
+        \toprule
+        \tabcell{\textbf{Qubits}\\$m$} & 
+        \tabcell{\textbf{Rank $K$}\\($a$ ancillas)} & 
+        \tabcell{\textbf{Anderson}\\$E_1^{\mathrm{low}}$} & 
+        \tabcell{\textbf{Transfer-Matrix}\\$Z_0(\beta)$} & 
+        \tabcell{\textbf{Cert.\ Bound}\\$T_K \ge$} & 
+        \tabcell{\textbf{Status}\\($\epsilon = 0.15$)} \\
+        \midrule
+        $m = 3$   & $K = 1$ ($a = 0$)       & $-4.0336$   & $13.6353$              & $0.4489$ & \tabcell{\textbf{Fail}\\(tighter than Weyl)} \\
+        $m = 10$  & $K = 1$ ($a = 0$)       & $-14.6119$  & $7.746 \times 10^3$    & $0.8078$ & \textbf{Fail} \\
+        $m = 20$  & $K = 1$ ($a = 0$)       & $-29.7237$  & $6.672 \times 10^7$    & $0.9573$ & \tabcell{\textbf{Fail}\\(Weyl fails at $m=20$)} \\
+        $m = 50$  & $K = 1$ ($a = 0$)       & $-75.0594$  & $4.263 \times 10^{19}$  & $0.9995$ & \textbf{Fail} \\
+        $m = 100$ & $K = 1024$ ($a = 10$)   & $-150.6187$ & $2.020 \times 10^{39}$  & $0.9997$ & \tabcell{\textbf{Fail}\\($a \le 10$ ruled out)} \\
+        $m = 100$ & $K = 2^{20}$ ($a = 20$) & $-150.6187$ & $2.020 \times 10^{39}$  & $0.7360$ & \tabcell{\textbf{Fail}\\($a \le 20$ ruled out)} \\
+        \bottomrule
+    \end{tabular}
+    \caption{Macroscopic pre-flight screening on the open-boundary TFIM~\eqref{eq:tfim} ($\beta = 0.5$) via Proposition~\ref{prop:macroscopic_gibbs}(1) computed in $\mathcal O(m)$ classical time via $2 \times 2$ transfer matrices without diagonalization (classical runtime is $\sim 1\,\mathrm{ms}$ across all tested sizes up to $m = 100$). Unlike global Weyl perturbation bounds (which break down at $m = 20$), the Peierls--Bogoliubov/Anderson min-entropy certificate scales cleanly to $m = 100$ qubits, ruling out $a \le 20$ ancillas ($K = 2^{20}$), while Golden--Thompson purity amplification in Proposition~\ref{prop:macroscopic_gibbs}(2) extends this cutoff at $m=100$ up to $a \le 40$ ancillas ($T_{2^{40}} \ge 0.2397 > 0.15$).}
+    \label{tab:macro_gibbs}
+\end{table*}
+
+\paragraph{Macroscopic TFIM Scaling up to $m = 100$ Qubits.}
+Applying Proposition~\ref{prop:macroscopic_gibbs}(1) to the $m$-qubit TFIM~\eqref{eq:tfim} ($\beta = 0.5$, $J = 0.5$, $h_x = 0.15$):
+\begin{enumerate}
+    \item Splitting $H = H_{\mathrm{ZZ}} + H_{\mathrm{loc}}$ into the two-qubit Ising links $H_{\mathrm{ZZ}} = -J\sum_{i=1}^{m-1} Z_i Z_{i+1} \ge -J(m-1)I$ and single-qubit fields $H_{\mathrm{loc}} = \sum_{i=1}^m (-Z_i - h_x X_i) \ge -m\sqrt{1+h_x^2}\,I$ gives the extensive lower bound $E_1^{\mathrm{low}} = -1.511187\,m + 0.5$. Benchmarking against exact diagonalization for $m = 8\text{--}12$ confirms that $E_1^{\mathrm{low}}$ is remarkably tight, differing from the exact ground energy $E_1$ by only $\approx 0.005$ per site; the resulting ratio $\lambda_1^{\mathrm b}/\lambda_1$ equals $1.040$ ($m=8$), $1.050$ ($m=10$), and $1.061$ ($m=12$), growing modestly as $\approx e^{0.005m}$ (reaching $\approx 1.65$ at $m=100$, or $\log_2(\lambda_1^{\mathrm b}/\lambda_1) \approx 0.73 < 1$, keeping the resulting ancilla limit within one qubit of the ideal min-entropy cutoff $1 - K\lambda_1(\tau_\beta) \ge \epsilon$ up to $m = 100$; note that min-entropy itself remains conservative relative to the true spectral tail $T_K$ when excited-state degeneracy and thermal entropy are extensive---for instance, at $m=100, \beta=0.5$, the von Neumann thermal entropy of $H_0$ is $\approx 65.1$ bits, whereas the min-entropy bound certifies $a \le 21$).
+    \item Because $\tau_0$ is diagonal in the $Z$-basis while $V = -h_x\sum_{i=1}^m X_i$ is purely off-diagonal, $\Tr(\tau_0 V) \equiv 0$, so $Z(\beta) \ge Z_0(\beta)$. Moreover, $Z_0(\beta)$ is evaluated exactly in $\mathcal O(m)$ operations via a $2 \times 2$ classical Ising transfer matrix $Z_0(\beta) = v^T T^{m-1} v$, where $v = (e^{\beta/2}, e^{-\beta/2})^T$ and $T = \bigl(\begin{smallmatrix} e^{\beta(1+J)} & e^{-\beta J} \\ e^{-\beta J} & e^{\beta(-1+J)} \end{smallmatrix}\bigr)$, whose leading eigenvalue at $\beta=0.5, J=0.5$ is $\Lambda_+ \approx 2.474655$ (exceeding the per-qubit numerator factor $e^{0.5 \times 1.511187} \approx 2.128875$).
+\end{enumerate}
+As shown in Table~\ref{tab:macro_gibbs} and Figure~\ref{fig:tfim_screening}(a), the bound tightens monotonically with $m$---bridging cleanly past both the exact-diagonalization barrier ($m \lesssim 16$) and the global Weyl breakdown threshold ($m = 20$)---and certifies $T_{2^{20}}(\tau_\beta) \ge 0.7360$ at $m=100$ in $\sim 1\,\mathrm{ms}$, proving a priori via min-entropy that even $a = 20$ ancillas cannot synthesize the $100$-qubit thermal state within $\epsilon = 0.15$.
+
+\begin{figure*}[tp]
+    \centering
+    \includegraphics[width=\textwidth]{fig_tfim_screening.pdf}
+    \caption{Macroscopic pre-flight screening on the open-boundary TFIM~\eqref{eq:tfim} ($J = 0.5$, $h_x = 0.15$). \textbf{(a)}~Certified spectral-tail lower bounds versus system qubit count $m$ at $\beta = 0.5$: exact diagonalization $T_1$ (plotted for $m = 3\text{--}12$ inside the $m \le 16$ classical exact-diagonalization zone), the two-sided Weyl + Temple bound (Proposition~\ref{prop:temple_kato}, valid only before the gap closes at $m = 20$), the extensive-safe Peierls--Bogoliubov/Anderson min-entropy certificates (Proposition~\ref{prop:macroscopic_gibbs}(1)) for $a = 0, 10, 20$ ancillas ($K = 1, 2^{10}, 2^{20}$), and the Golden--Thompson purity certificates (Proposition~\ref{prop:macroscopic_gibbs}(2)) for $a = 20, 40$ ($K = 2^{20}, 2^{40}$), crossing $\epsilon = 0.15$ up to $m = 100$. \textbf{(b)}~Phase map of the combined certified-impossible ancilla cutoff $a_{\max}(m, \beta) = \max(a_{\max}^{\mathrm{ME}}, a_{\max}^{\mathrm{GT}})$ at $\epsilon = 0.15$, bounded by $\beta_c \approx 1.118$ (red dashed line) with the GT-purity / PB-Anderson crossover contour (yellow dashed curve; asymptotic breakdown $\beta_{\mathrm{GT}} \approx 0.986$) and highlighting the $m = 100$, $\beta = 0.5$ benchmark ($a_{\max} = 40$ via GT purity; $a_{\max} = 21$ via min-entropy).}
+    \label{fig:tfim_screening}
+\end{figure*}
+
+\paragraph{Applicability Window ($\beta_c$, $a_{\max}$, and Lattice Topology).}
+Taking the non-negative part $\max\{0,\cdot\}$ in~\eqref{eq:macro_bound}, the min-entropy bound remains extensive-safe as $m \to \infty$ whenever the transfer-matrix growth rate dominates the per-site Anderson exponent, $e^{\beta(J + \sqrt{1+h_x^2})} < \Lambda_+(\beta)$; at $J=0.5, h_x=0.15$, this defines a critical inverse temperature $\beta < \beta_c \approx 1.118$. Within this regime, setting $1 - K\lambda_1^{\mathrm b} \ge \epsilon$ with $\lambda_1^{\mathrm b} = e^{-\beta E_1^{\mathrm{low}}}/\bigl(Z_0(\beta)\,e^{-\beta\Tr(\tau_0 V)}\bigr)$ yields the maximum ancilla count certified impossible a priori by min-entropy:
+\[
+    a_{\max}^{\mathrm{ME}}(m, \epsilon) = \left\lfloor \log_2 \frac{(1 - \epsilon)\,Z_0(\beta)\,e^{-\beta\Tr(\tau_0 V)}}{e^{-\beta E_1^{\mathrm{low}}}} \right\rfloor
+\]
+(where $e^{-\beta\Tr(\tau_0 V)} = 1$ for the off-diagonal transverse field $V$). For $m=100, \beta=0.5, \epsilon=0.15$ ($\lambda_1^{\mathrm b} \approx 2.52 \times 10^{-7}$), this gives $a_{\max}^{\mathrm{ME}} = 21$ (ruling out $a \le 21$ ancillas, while leaving $a \ge 22$---including register doubling $a=m$---unconstrained). While this single-site split excels on weakly perturbed diagonal models, strongly non-commuting Hamiltonians (such as isotropic Heisenberg chains) require multi-site block Anderson decompositions to prevent loose ground-energy estimates. Note also that exact $\mathcal O(m)$ evaluation of $Z_0(\beta)$ via a $2 \times 2$ transfer matrix applies specifically to one-dimensional chains (or bounded-treewidth interaction graphs); on 2D or 3D lattices with a longitudinal field ($-\sum_i Z_i$), exact evaluation of even the classical partition function $Z_0(\beta)$ is $\#\mathrm{P}$-hard. Nevertheless, Proposition~\ref{prop:macroscopic_gibbs} remains rigorously valid in higher dimensions by replacing the denominator $Z_0(\beta)e^{-\beta\Tr(\tau_0 V)}$ with the right-hand side of any direct Gibbs--Bogoliubov variational lower bound $Z(\beta) \ge \exp\bigl(S_{\mathrm{nat}}(\rho_{\mathrm{trial}}) - \beta\Tr(\rho_{\mathrm{trial}} H)\bigr)$ over a tractable product or cluster state $\rho_{\mathrm{trial}}$ (where $S_{\mathrm{nat}}(\rho) = -\Tr(\rho\ln\rho)$).
+
+\paragraph{Purity Amplification on TFIM and Complementarity.}
+Specializing Proposition~\ref{prop:macroscopic_gibbs}(2) to the TFIM~\eqref{eq:tfim}, because $e^{-2\beta H_0}$ is diagonal in the $Z$-basis while $e^{-2\beta V} = \bigotimes_{i=1}^m(\cosh(2\beta h_x)I_i + \sinh(2\beta h_x)X_i)$, every cross-term containing at least one $X_i$ has zero trace, giving
+\[
+	\begin{aligned}
+    Z(2\beta) = \Tr\bigl(e^{-2\beta(H_0 + V)}\bigr) \le \Tr\bigl(e^{-2\beta H_0}e^{-2\beta V}\bigr)\\ = \cosh^m(2\beta h_x)\,Z_0(2\beta)
+	\end{aligned}
+\]
+and hence $p_2(\tau_\beta) \le \cosh^m(2\beta h_x)\,Z_0(2\beta)/Z_0(\beta)^2$, with impossible ancilla cutoff $a_{\max}^{\mathrm{GT}}(m, \epsilon) = \bigl\lfloor\log_2\bigl((1-\epsilon)^2/p_2^{\mathrm{GT}}\bigr)\bigr\rfloor$. On the Table~\ref{tab:macro_gibbs} benchmark ($m = 100, \beta = 0.5, J = 0.5, h_x = 0.15$), where $2\beta h_x = 0.15$ and $\Lambda_+(1.0) \approx 4.5744$, the per-site decay factor $\frac{\cosh(0.15)\,\Lambda_+(1.0)}{\Lambda_+(0.5)^2} \approx 0.7554$ yields $p_2(\tau_\beta) \le 5.26 \times 10^{-13}$ (including transfer-matrix boundary vectors), immediately ruling out \emph{$a \le 40$ ancillas} ($K = 2^{40}$, $T_{2^{40}} \ge 0.2397 > 0.15$)---nearly doubling the certified ancilla cutoff over min-entropy screening. As $m \to \infty$, the Golden--Thompson purity factor stays below $1$ for $\beta < \beta_{\mathrm{GT}} \approx 0.9856$ ($\frac{\cosh(2\beta h_x)\Lambda_+(2\beta)}{\Lambda_+(\beta)^2} < 1$); at lower temperatures ($\beta \gtrsim 1.0$, e.g.\ factor $1.0037$ at $\beta = 1.0$), Proposition~\ref{prop:macroscopic_gibbs}(1) takes over seamlessly and remains active all the way up to $\beta_c \approx 1.118$, as illustrated in Figure~\ref{fig:tfim_screening}(b).
+
+\section{Conclusion}
+
+We have extended pre-flight expressibility auditing for quantum generative models beyond exact diagonalization across both black-box and macroscopic Hamiltonian regimes. Under black-box copy access, a sharp Wolkowicz--Styan purity tightening improves $K=1$ screening at finite $d$ with zero extra measurements, while operational fixed-margin R\'enyi-$n$ H\"older tests reduce the Hoeffding sample upper bound relative to SWAP tests whenever $\gamma_3/\gamma_2 > 3\sqrt{6}/8 \approx 0.9186$ (and retain asymptotic variance advantages even on maximally mixed states below $\epsilon < 1 - \sqrt{3}/2$). Crucially, our ancilla-free destructive cyclic-shift factorization yields exact analytical $3$-copy diagonalizers---both the majority-ordered $8$-CNOT $\tilde U_3$ and the parity-split $5$-CNOT $U_5$---simultaneously diagonalizing $c_3$ and $Z^{(3)}$ for virtual distillation with modular bit-subtraction readout (requiring only $2m$ readouts when $Z^{(3)}$ is omitted, and reducing further to $4$ CNOTs per column numerically for $c_3$ alone). For mixed-state generators ($K \ge 2$) where single-moment certificates vanish, a shot-noise-tolerant multi-moment LP/SDP relaxation recovers up to $98.4\%$ of $T_2$ with exact moments ($74.5\%$ under $\delta_r = 5\times 10^{-4}$) at $d=8$ and directly certifies spiked noisy states already at $n=3$ with $\sim 4\times 10^5$ copies. Finally, for local macroscopic Hamiltonians, monotonic Temple/Kato brackets ($m < 20$) and extensive-safe $\mathcal O(m)$ transfer-matrix certificates (combining Peierls--Bogoliubov/Anderson min-entropy and Golden--Thompson purity bounds) scale cleanly to $m \ge 100$ qubits, pruning hardware-infeasible ancilla counts prior to variational compilation.
+
+\appendix
+
+\section{Explicit Gate Parameters for the $8$-, $5$-, and $4$-CNOT Protocols}
+\label{app:circuit_angles}
+
+Using the single-qubit ZYZ Euler parameterization $E(\alpha, \beta, \gamma) := R_z(\alpha)\,R_y(\beta)\,R_z(\gamma)$, both two-qubit blocks $\tilde V'_{2,3}$ (Proposition~\ref{prop:destructive_Cn}) and $W_{2,3}$ (Remark~\ref{rem:c3_4cnot}) decompose as $e^{i\phi}\,(A \otimes B)\,W_{\mathrm{2\text{-}CNOT}}\,(C \otimes D)$ around the shared $2$-CNOT canonical Weyl kernel
+\[
+\begin{aligned}
+    W_{\mathrm{2\text{-}CNOT}} = (S_2\otimes S_3)\,\mathrm{CNOT}_{2\to 3}\,\bigl(R_x(-2a_2)\\\otimes R_z(-2a_3)\bigr)\,\mathrm{CNOT}_{2\to 3}\,(S_2^\dagger\otimes S_3^\dagger),
+\end{aligned}
+\]
+with $a_2 = 0.377177\text{ rad}$ and $a_3 = 0.670020\text{ rad}$. Up to global phases ($\phi = +\pi/6$ for $\tilde V'_{2,3}$ and $-\pi/6$ for $W_{2,3}$), the exact single-qubit ZYZ triples $(\alpha, \beta, \gamma)$ in radians are:
+\begin{itemize}
+    \item \textbf{For $\tilde V'_{2,3}$ ($8$-CNOT $\tilde U_3$, Figure~\ref{fig:u3_circuit}):}
+    $C_r = E(+0.454613,\,+2.235587,\,+3.288014)$,
+    $D_r = E(+5.828572,\,+0.906006,\,+0.146421)$,
+    $A_l = E(-2.471572,\,+2.235587,\,-2.686980)$,
+    $B_l = E(+0.670020,\,+0.906006,\,-3.596206)$.
+    \item \textbf{For $W_{2,3}$ ($5$-CNOT $U_5$, Figure~\ref{fig:u5_circuit}):}
+    $C_w = E(+3.596206,\,+0.906006,\,+1.424375)$,
+    $D_w = E(-2.686980,\,+0.906006,\,+1.424375)$,
+    $A_w = E(-0.146421,\,+0.906006,\,-5.828572)$,
+    $B_w = E(+1.947974,\,+0.906006,\,+0.454613)$.
+\end{itemize}
+Because computational-basis measurements immediately follow $(A_l, B_l)$ and $(A_w, B_w)$, their trailing $R_z(\alpha)$ rotations may be omitted in hardware implementations.
+
+For the $4$-CNOT $c_3$-only diagonalizer in Remark~\ref{rem:c3_4cnot}, using the time-ordered cyclic topology $\mathrm{CNOT}_{1\to 2} \to \mathrm{CNOT}_{2\to 3} \to \mathrm{CNOT}_{3\to 1} \to \mathrm{CNOT}_{1\to 2}$, i.e.,
+\begin{multline*}
+    U_4 = L_4\,\mathrm{CNOT}_{1\to 2}\,L_3\,\mathrm{CNOT}_{3\to 1}\,L_2 \\
+    \times\,\mathrm{CNOT}_{2\to 3}\,L_1\,\mathrm{CNOT}_{1\to 2}\,L_0,
+\end{multline*}
+with $L_\ell = E_1 \otimes E_2 \otimes E_3$, the $6$-decimal rounded parameters in Table~\ref{tab:u4_angles} achieve off-diagonal Frobenius residual $\|U_4 c_3 U_4^\dagger - \diag\|_F = 3.44 \times 10^{-6}$ ($2.04 \times 10^{-14}$ in full precision) with classical outcome-to-eigenphase lookup table $(\kappa_{000}, \kappa_{001}, \dots, \kappa_{111}) = (1, 1, 0, 0, 0, 0, 2, 2)$.
+
+\begin{table*}[tbp]
+    \centering
+    \scriptsize
+    \setlength{\tabcolsep}{6pt}
+    \renewcommand{\arraystretch}{1.15}
+    \begin{tabular}{cccc}
+        \toprule
+        \textbf{Layer} & \textbf{Qubit 1 $(\alpha,\beta,\gamma)$ [rad]} & \textbf{Qubit 2 $(\alpha,\beta,\gamma)$ [rad]} & \textbf{Qubit 3 $(\alpha,\beta,\gamma)$ [rad]} \\
+        \midrule
+        $L_0$ & $(+0.110233,\,+1.487442,\,-1.917661)$ & $(-2.569911,\,-1.654150,\,-1.917661)$ & $(-0.909080,\,-0.292452,\,-0.943926)$ \\
+        $L_1$ & $(-1.869423,\,-1.820509,\,+2.498488)$ & $(+0.021373,\,+0.000000,\,+0.379100)$ & $(+2.328345,\,+1.652690,\,-0.064476)$ \\
+        $L_2$ & $(+0.219742,\,-1.445098,\,+0.965962)$ & $(-2.310905,\,-0.282266,\,+0.480879)$ & $(+0.569345,\,+0.000000,\,+3.128757)$ \\
+        $L_3$ & $(-1.523732,\,-2.465244,\,+1.570796)$ & $(-1.879736,\,-0.785029,\,-1.470110)$ & $(-1.956727,\,-2.102127,\,+0.252169)$ \\
+        $L_4$ & $(+0.738176,\,-0.955317,\,-0.832463)$ & $(-0.506952,\,+1.402159,\,+0.945104)$ & $(+2.514445,\,-0.792487,\,+1.787418)$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Explicit ZYZ Euler angles $E(\alpha, \beta, \gamma) = R_z(\alpha)R_y(\beta)R_z(\gamma)$ for the $4$-CNOT $c_3$-only diagonalizer $U_4$ (Remark~\ref{rem:c3_4cnot}). Trailing $R_z(\alpha)$ rotations in $L_4$ may likewise be omitted on hardware before computational-basis measurement.}
+    \label{tab:u4_angles}
+\end{table*}
+
+\section*{Acknowledgements}
+This work was supported by the Institute of Mathematics of the National Academy of Sciences of Belarus within the framework of the State Research Program ``Convergence-2030''.
+
+\section*{Author Contributions}
+Vladimir Naidenko carried out all aspects of the theoretical research, experimental design, and manuscript preparation. Gemini, a large language model developed by Google, was used to assist with reformatting the manuscript into the \texttt{quantumarticle} document class, verifying bibliographic metadata, developing the companion Python code, and drafting this disclosure statement. The author reviewed all AI-assisted outputs and takes full responsibility for the integrity and content of the manuscript.
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{-1.2pt}
+\setlength{\parskip}{0pt}
+\setlength{\parsep}{0pt}
+
+\bibitem{Naidenko2026} V.~G.~Naidenko. \newblock Expressibility limits and approximate equilibrium bounds in quantum generative adversarial networks. \newblock \emph{ResearchGate preprint}, 2026. \href{https://doi.org/10.13140/RG.2.2.24299.50726/1}{doi:10.13140/RG.2.2.24299.50726/1}.
+\bibitem{Lloyd2018} S.~Lloyd and C.~Weedbrook. \newblock Quantum generative adversarial learning. \newblock \emph{Physical Review Letters}, 121:040502, 2018. \href{https://doi.org/10.1103/PhysRevLett.121.040502}{doi:10.1103/PhysRevLett.121.040502}.
+\bibitem{DallaireDemers2018} P.-L.~Dallaire-Demers and N.~Killoran. \newblock Quantum generative adversarial networks. \newblock \emph{Physical Review A}, 98:012324, 2018. \href{https://doi.org/10.1103/PhysRevA.98.012324}{doi:10.1103/PhysRevA.98.012324}.
+\bibitem{Ezzell2023} N.~Ezzell, E.~M.~Ball, A.~U.~Siddiqui, M.~M.~Wilde, A.~T.~Sornborger, P.~J.~Coles, and Z.~Holmes. \newblock Quantum mixed state compiling. \newblock \emph{Quantum Science and Technology}, 8:035001, 2023. \href{https://doi.org/10.1088/2058-9565/acc4e3}{doi:10.1088/2058-9565/acc4e3}.
+\bibitem{Frkatovic2026} J.~Frkatovic, A.~Malemath, I.~Kankeu, Y.~Werner, M.~Tsch\"ope, V.~F.~Rey, S.~Suh, P.~Lukowicz, N.~Palaiodimopoulos, and M.~Kiefer-Emmanouilidis. \newblock On the generalization limits of quantum generative adversarial networks with pure state generators. \newblock \emph{Scientific Reports}, 16:17845, 2026. \href{https://doi.org/10.1038/s41598-026-54900-7}{doi:10.1038/s41598-026-54900-7}.
+\bibitem{Wolkowicz1980} H.~Wolkowicz and G.~P.~H.~Styan. \newblock Bounds for eigenvalues using traces. \newblock \emph{Linear Algebra and its Applications}, 29:471--506, 1980. \href{https://doi.org/10.1016/0024-3795(80)90258-X}{doi:10.1016/0024-3795(80)90258-X}.
+\bibitem{Mallows1969} C.~L.~Mallows and D.~Richter. \newblock Inequalities of Chebyshev type involving conditional expectations. \newblock \emph{The Annals of Mathematical Statistics}, 40(6):1922--1932, 1969. \href{https://doi.org/10.1214/aoms/1177697276}{doi:10.1214/aoms/1177697276}.
+\bibitem{Ekert2002} A.~K.~Ekert, C.~M.~Alves, D.~K.~L.~Oi, M.~Horodecki, P.~Horodecki, and L.~C.~Kwek. \newblock Direct estimations of linear and nonlinear functionals of a quantum state. \newblock \emph{Physical Review Letters}, 88:217901, 2002. \href{https://doi.org/10.1103/PhysRevLett.88.217901}{doi:10.1103/PhysRevLett.88.217901}.
+\bibitem{GarciaEscartin2013} J.~C.~Garcia-Escartin and P.~Chamorro-Posada. \newblock \textsc{swap} test and Hong--Ou--Mandel effect are equivalent. \newblock \emph{Physical Review A}, 87:052330, 2013. \href{https://doi.org/10.1103/PhysRevA.87.052330}{doi:10.1103/PhysRevA.87.052330}.
+\bibitem{Cincio2018} L.~Cincio, Y.~Suba\c{s}{\i}, A.~T.~Sornborger, and P.~J.~Coles. \newblock Learning the quantum algorithm for state overlap. \newblock \emph{New Journal of Physics}, 20:113022, 2018. \href{https://doi.org/10.1088/1367-2630/aae94a}{doi:10.1088/1367-2630/aae94a}.
+\bibitem{Subasi2019} Y.~Suba\c{s}{\i}, L.~Cincio, and P.~J.~Coles. \newblock Entanglement spectroscopy with a depth-two quantum circuit. \newblock \emph{Journal of Physics A: Mathematical and Theoretical}, 52:044001, 2019. \href{https://doi.org/10.1088/1751-8121/aaf54d}{doi:10.1088/1751-8121/aaf54d}.
+\bibitem{Quek2024} Y.~Quek, E.~Kaur, and M.~M.~Wilde. \newblock Multivariate trace estimation in constant quantum depth. \newblock \emph{Quantum}, 8:1220, 2024. \href{https://doi.org/10.22331/q-2024-01-10-1220}{doi:10.22331/q-2024-01-10-1220}.
+\bibitem{Liang2023} J.-M.~Liang, Q.-Q.~Lv, Z.-X.~Wang, and S.-M.~Fei. \newblock Unified multivariate trace estimation and quantum error mitigation. \newblock \emph{Physical Review A}, 107:012606, 2023. \href{https://doi.org/10.1103/PhysRevA.107.012606}{doi:10.1103/PhysRevA.107.012606}.
+\bibitem{Simonov2025} K.~Simonov, R.~Wagner, and E.~F.~Galv\~ao. \newblock Estimation of multivariate traces of states given partial classical information. \newblock \emph{Physical Review A}, 112:062435, 2025. \href{https://doi.org/10.1103/mrpz-xq28}{doi:10.1103/mrpz-xq28}.
+\bibitem{Brydges2019} T.~Brydges, A.~Elben, P.~Jurcevic, B.~Vermersch, C.~Maier, B.~P.~Lanyon, P.~Zoller, R.~Blatt, and C.~F.~Roos. \newblock Probing R\'enyi entanglement entropy via randomized measurements. \newblock \emph{Science}, 364:260--263, 2019. \href{https://doi.org/10.1126/science.aau4963}{doi:10.1126/science.aau4963}.
+\bibitem{Elben2020} A.~Elben, R.~Kueng, H.-Y.~Huang, R.~van~Bijnen, C.~Kokail, M.~Dalmonte, P.~Calabrese, B.~Kraus, J.~Preskill, P.~Zoller, and B.~Vermersch. \newblock Mixed-state entanglement from local randomized measurements. \newblock \emph{Physical Review Letters}, 125:200501, 2020. \href{https://doi.org/10.1103/PhysRevLett.125.200501}{doi:10.1103/PhysRevLett.125.200501}.
+\bibitem{Huang2020} H.-Y.~Huang, R.~Kueng, and J.~Preskill. \newblock Predicting many properties of a quantum system from very few measurements. \newblock \emph{Nature Physics}, 16:1050--1057, 2020. \href{https://doi.org/10.1038/s41567-020-0932-7}{doi:10.1038/s41567-020-0932-7}.
+\bibitem{Seif2023} A.~Seif, Z.-P.~Cian, S.~Zhou, S.~Chen, and L.~Jiang. \newblock Shadow distillation: Quantum error mitigation with classical shadows for near-term quantum processors. \newblock \emph{PRX Quantum}, 4:010303, 2023. \href{https://doi.org/10.1103/PRXQuantum.4.010303}{doi:10.1103/PRXQuantum.4.010303}.
+\bibitem{Huggins2021} W.~J.~Huggins, S.~McArdle, T.~E.~O'Brien, J.~Lee, N.~C.~Rubin, S.~Boixo, K.~B.~Whaley, R.~Babbush, and J.~R.~McClean. \newblock Virtual distillation for quantum error mitigation. \newblock \emph{Physical Review X}, 11:041036, 2021. \href{https://doi.org/10.1103/PhysRevX.11.041036}{doi:10.1103/PhysRevX.11.041036}.
+\bibitem{Koczor2021} B.~Koczor. \newblock Exponential error suppression for near-term quantum devices. \newblock \emph{Physical Review X}, 11:031057, 2021. \href{https://doi.org/10.1103/PhysRevX.11.031057}{doi:10.1103/PhysRevX.11.031057}.
+\bibitem{Johri2017} S.~Johri, D.~S.~Steiger, and M.~Troyer. \newblock Entanglement spectroscopy on a quantum computer. \newblock \emph{Physical Review B}, 96:195136, 2017. \href{https://doi.org/10.1103/PhysRevB.96.195136}{doi:10.1103/PhysRevB.96.195136}.
+\bibitem{Vidal2004} G.~Vidal and C.~M.~Dawson. \newblock Universal quantum circuit for two-qubit transformations with three controlled-NOT gates. \newblock \emph{Physical Review A}, 69:010301(R), 2004. \href{https://doi.org/10.1103/PhysRevA.69.010301}{doi:10.1103/PhysRevA.69.010301}.
+\bibitem{Shende2004} V.~V.~Shende, I.~L.~Markov, and S.~S.~Bullock. \newblock Minimal universal two-qubit controlled-NOT-based circuits. \newblock \emph{Physical Review A}, 69:062321, 2004. \href{https://doi.org/10.1103/PhysRevA.69.062321}{doi:10.1103/PhysRevA.69.062321}.
+\bibitem{Shende2009} V.~V.~Shende and I.~L.~Markov. \newblock On the CNOT-cost of TOFFOLI gates. \newblock \emph{Quantum Information and Computation}, 9(5--6):461--486, 2009. \href{https://doi.org/10.26421/QIC9.5-6-8}{doi:10.26421/QIC9.5-6-8}.
+\bibitem{Chen2021} S.~Chen, J.~Cotler, H.-Y.~Huang, and J.~Li. \newblock Exponential separations between learning with and without quantum memory. \newblock In \emph{IEEE 62nd Annual Symposium on Foundations of Computer Science (FOCS)}, pages 574--585, 2021. \href{https://doi.org/10.1109/FOCS52979.2021.00063}{doi:10.1109/FOCS52979.2021.00063}.
+\bibitem{Karlin1966} S.~Karlin and W.~J.~Studden. \newblock \emph{Tchebycheff Systems: With Applications in Analysis and Statistics}. \newblock Interscience Publishers, New York, 1966.
+\bibitem{Krein1977} M.~G.~Krein and A.~A.~Nudel'man. \newblock \emph{The Markov Moment Problem and Extremal Problems}, Translations of Mathematical Monographs, Vol.~50. \newblock American Mathematical Society, Providence, RI, 1977. \href{https://doi.org/10.1090/mmono/050}{doi:10.1090/mmono/050}.
+\bibitem{Yu2021} X.-D.~Yu, S.~Imai, and O.~G\"uhne. \newblock Optimal entanglement certification from moments of the partial transpose. \newblock \emph{Physical Review Letters}, 127:060504, 2021. \href{https://doi.org/10.1103/PhysRevLett.127.060504}{doi:10.1103/PhysRevLett.127.060504}.
+\bibitem{Temple1928} G.~Temple. \newblock The theory of Rayleigh's principle as applied to continuous systems. \newblock \emph{Proceedings of the Royal Society A}, 119:276--293, 1928. \href{https://doi.org/10.1098/rspa.1928.0098}{doi:10.1098/rspa.1928.0098}.
+\bibitem{Kato1949} T.~Kato. \newblock On the upper and lower bounds of eigenvalues. \newblock \emph{Journal of the Physical Society of Japan}, 4:334--339, 1949. \href{https://doi.org/10.1143/JPSJ.4.334}{doi:10.1143/JPSJ.4.334}.
+\bibitem{Lehmann1949} N.~J.~Lehmann. \newblock Beitr\"age zur numerischen L\"osung linearer Eigenwertprobleme. I. \newblock \emph{Zeitschrift f\"ur Angewandte Mathematik und Mechanik}, 29:341--356, 1949.
+\bibitem{Goerisch1985} F.~Goerisch and H.~Haunhorst. \newblock Eigenwertschranken f\"ur Eigenwertaufgaben mit partiellen Differentialgleichungen. \newblock \emph{Zeitschrift f\"ur Angewandte Mathematik und Mechanik}, 65:129--135, 1985.
+\bibitem{Anderson1951} P.~W.~Anderson. \newblock Limits on the energy of the antiferromagnetic ground state. \newblock \emph{Physical Review}, 83:1260, 1951. \href{https://doi.org/10.1103/PhysRev.83.1260}{doi:10.1103/PhysRev.83.1260}.
+\bibitem{Peierls1938} R.~Peierls. \newblock On a Minimum Property of the Free Energy. \newblock \emph{Physical Review}, 54:918--919, 1938. \href{https://doi.org/10.1103/PhysRev.54.918}{doi:10.1103/PhysRev.54.918}.
+\bibitem{Bogolyubov1958} N.~N.~Bogolyubov. \newblock A variation principle in the problem of many bodies. \newblock \emph{Doklady Akademii Nauk SSSR}, 119:244--246, 1958.
+\bibitem{Golden1965} S.~Golden. \newblock Lower bounds for the Helmholtz function. \newblock \emph{Physical Review}, 137:B1127--B1128, 1965. \href{https://doi.org/10.1103/PhysRev.137.B1127}{doi:10.1103/PhysRev.137.B1127}.
+\bibitem{Thompson1965} C.~J.~Thompson. \newblock Inequality with applications in statistical mechanics. \newblock \emph{Journal of Mathematical Physics}, 6:1812--1813, 1965. \href{https://doi.org/10.1063/1.1704727}{doi:10.1063/1.1704727}.
+
+\end{thebibliography}
+
+\end{document}

@@ -17,7 +17,7 @@ Remark 2.2 (m=17, K=1, p=0.5): exact gain=4.628e-07, O(1/d) term=4.628e-07
 Remark 2.2 (m=10, K=2, p=0.25): exact gain=1.188e-04, O(1/d) term=1.185e-04
 
 ================================================================================
-3. SECTION 3: RENYI-n, TABLE 1, 8-CNOT tilde_U3 & 4-CNOT CHECK
+3. SECTION 3: RENYI-n, TABLE 1, 8-CNOT tilde_U3, 5-CNOT U5 & 4-CNOT CHECK
 ================================================================================
 Table 1 (Heisenberg, K=1, eps=0.15; continuous ratios & integer copies at nu=0.05):
   n=2: p_n=0.5767, t_1n=0.7225, gamma_n=0.1458, r>=0.2406 (83.7%) | Hoeff=1.00, Uncond=1.00, Oracle=1.00, Unified=1.00, copies(nu=0.05)=2254
@@ -27,17 +27,39 @@ Table 1 (Heisenberg, K=1, eps=0.15; continuous ratios & integer copies at nu=0.0
   n=6: p_n=0.1312, t_1n=0.3771, gamma_n=0.2459, r>=0.2871 (99.9%) | Hoeff=1.05, Uncond=1.09, Oracle=0.94, Unified=1.05, copies(nu=0.05)=2382
 
 Prop 3.3 (9-CNOT U3, 8-CNOT tilde_U3, G1=1/36, 2-CNOT Weyl synthesis & Z^(3)): EXACT MATCH
-tilde_U3 Destructive Simulation (m=2, n=3): E[Y]=0.336645 (true 0.336645), Var[Y]=0.554993 (true 0.554993)
+  Weyl kernel angles: a2 = 0.377177 rad, a3 = 0.670020 rad
+  Explicit ZYZ Euler angles (alpha, beta, gamma) in rad for tilde_V'_{2,3}:
+    C_r (q2 pre ): (+0.454613, +2.235587, +3.288014)
+    D_r (q3 pre ): (+5.828572, +0.906006, +0.146421)
+    A_l (q2 post): (-2.471572, +2.235587, -2.686980)  [hardware: omit trailing Rz]
+    B_l (q3 post): (+0.670020, +0.906006, -3.596206)  [hardware: omit trailing Rz]
+tilde_U3 Destructive Simulation (m=2, n=3): E[Y]=0.336645, Var[Y]=0.554993 [trailing-Rz omission verified]
 
-Remark 3.4: Testing 4-CNOT c_3-only diagonalization (Levenberg-Marquardt)...
-  Best 4-CNOT topology: CN12 -> CN31 -> CN23 -> CN12
-  Off-diagonal Frobenius residual ||U4 c3 U4^dag - diag||_F = 2.716e-15
-  [PASS] Exact 4-CNOT c3 diagonalization! Eigenspace dims=[4, 2, 2], ||U4 Z^(3) U4^dag - diag||_F = 1.4229
+Remark 3.4 & U_5: Analytical 5-CNOT simultaneous (c_3, Z^(3)) & 4-CNOT checks...
+  [PASS] U_5 (5 CNOTs) simultaneously diagonalizes BOTH c_3 AND Z^(3)!
+    U_5 Simulation (m=2, n=3): E[Y]=0.336645 (0.336645), E[Z1^(3) Y]=0.012535 (true Tr((Z x I)tau^3)=0.012535)
+  Explicit ZYZ Euler angles (alpha, beta, gamma) in rad for W_{2,3}:
+    C_w (q2 pre ): (+3.596206, +0.906006, +1.424375)
+    D_w (q3 pre ): (-2.686980, +0.906006, +1.424375)
+    A_w (q2 post): (-0.146421, +0.906006, -5.828572)  [hardware: omit trailing Rz]
+    B_w (q3 post): (+1.947974, +0.906006, +0.454613)  [hardware: omit trailing Rz]
+  Exhaustive 4-CNOT joint (c_3, Z^(3)) search (26 skeletons x 5 starts): min joint Frobenius residual = 1.3151e+00 (topology: CN12->CN23->CN13->CN12)
+  Best 4-CNOT c_3-only topology: CN12 -> CN23 -> CN31 -> CN12
+  Off-diagonal Frobenius residual ||U4 c3 U4^dag - diag||_F = 2.036e-14
+  [PASS] Exact 4-CNOT c3 diagonalization! Eigenspace dims=[4, 2, 2], ||U4 Z^(3) U4^dag - diag||_F = 1.5993, rounded-6dec residual = 3.440e-06
+  4-CNOT kappa lookup table (000..111): [1, 1, 0, 0, 0, 0, 2, 2]
+  4-CNOT 1q Euler parameters (alpha, beta, gamma) in [-pi, pi], layers L0..L4:
+    L0: q1:(+0.110233,+1.487442,-1.917661) | q2:(-2.569911,-1.654150,-1.917661) | q3:(-0.909080,-0.292452,-0.943926)
+    L1: q1:(-1.869423,-1.820509,+2.498488) | q2:(+0.021373,+0.000000,+0.379100) | q3:(+2.328345,+1.652690,-0.064476)
+    L2: q1:(+0.219742,-1.445098,+0.965962) | q2:(-2.310905,-0.282266,+0.480879) | q3:(+0.569345,+0.000000,+3.128757)
+    L3: q1:(-1.523732,-2.465244,+1.570796) | q2:(-1.879736,-0.785029,-1.470110) | q3:(-1.956727,-2.102127,+0.252169)
+    L4: q1:(+0.738176,-0.955317,-0.832463) | q2:(-0.506952,+1.402159,+0.945104) | q3:(+2.514445,-0.792487,+1.787418)
   4-CNOT Destructive Simulation (m=2, n=3): E[Y]=0.336645 (true 0.336645), Var[Y]=0.554993 (true 0.554993)
 
-Remark 3.5 Noise thresholds (<10% bias at m=100):
-  8-CNOT tilde_U3 (800 CNOTs): 8.62e-05 -- 1.32e-04
-  4-CNOT c3-only  (400 CNOTs): 1.72e-04 -- 2.63e-04
+Remark 3.5 Noise thresholds at m=100 (worst-case additive <= 0.10 vs 10% attenuation):
+  8-CNOT tilde_U3 (800 CNOTs): 8.62e-05 (additive) -- 1.32e-04 (attenuation)
+  5-CNOT U_5      (500 CNOTs): 1.38e-04 (additive) -- 2.11e-04 (attenuation)
+  4-CNOT c3-only  (400 CNOTs): 1.72e-04 (additive) -- 2.63e-04 (attenuation)
 
 Efficiency criterion 3*sqrt(6)/8 = 0.9186; Heisenberg eps->0: g3/g2=1.465, Hoeff ratio=0.39
   Flat M=100: n=2 bnd=0.9000, n=3 bnd=0.9536 (true T1=0.9900), unified ratio=1.14
@@ -46,17 +68,24 @@ Efficiency criterion 3*sqrt(6)/8 = 0.9186; Heisenberg eps->0: g3/g2=1.465, Hoeff
   Non-monotonicity K=2 on (0.5,0.3,0.2): B2=0.1282, B3=0.1382, B4=0.1282
 
 ================================================================================
-4. SECTION 4: MULTI-MOMENT CONVEX LP RELAXATION (Prop 4.1, d=8 & d -> inf)
+4. SECTION 4: MULTI-MOMENT CONVEX LP RELAXATION (Prop 4.1, d=8, d->inf & n=3)
 ================================================================================
 Prop 4.1 (d=8, K=2, T_2=0.02531): n=3 witness moments: p1=1.0000, p2=0.5767 (true 0.5767), p3=0.3798 (true 0.3798)
   n=4 Hankel active mass lower bound W >= 2.2769 (> K=2)
-  n=4 Continuous LP (d=8): r >= 0.02489 (98.4% of T_2), t=0.0990, A=2.816, c_0=-6.36e-05, sum|c_r|=12.05
-    With delta_r=5e-4: r >= 0.0189 (74.6%); with delta_r=1e-3: r >= 0.0128 (50.8%)
+  n=4 HiGHS Grid LP (d=8): r >= 0.02489 (98.4% of T_2), t=0.0990, A=2.816, c_0=-6.36e-05, sum|c_r|=12.05
+  n=4 Exact KKT Witness (d=8): 0.9986*d_0.71276 + 1.0014*d_0.26297 + 6*d_0.004149
+    r >= 0.024895 (98.4% of T_2, gap=4.13e-04), t=0.0989, A=2.818, c_0=-6.36e-05, sum|c_r|=12.06, max_viol=-3.11e-16
+    With delta_r=5e-4: r >= 0.0189 (74.5%); with delta_r=1e-3: r >= 0.0128 (50.7%)
     N_4 groups (delta=5e-4, nu=0.01): Hoeff=5.12e+07 (2.05e+08 copies), Bernstein=3.06e+07 (1.22e+08 copies, v4=0.597)
-  n=4 Continuous LP (d -> inf, c_0=0): r >= 0.02452 (96.9% of T_2)
+  n=4 Continuous LP (d -> inf, c_0=0): grid=0.02452, exact_Hankel=0.024523 (96.90% of T_2)
+
+  Practical n=3 Spiked Noisy Benchmark (K=2, T_2=0.27, p2=0.5212, p3=0.3733):
+    Markov-Krein W >= 2.55 (> 2); cubic Q (x_*=0.37): t=0.1561, c2=-1.9843, c3=1.1404, sens=3.12
+    Exact moments: r >= 0.0792; with delta=1e-2: r >= 0.0480
+    Samples (nu=0.01, delta=1e-2): N2=1.20e+05, N3=6.74e+04, Hoeff_copies=4.42e+05, Bern_copies=3.75e+05 (v2=0.728, v3=0.547)
 
 ================================================================================
-5. SECTION 5 & TABLE 2: TEMPLE TFIM, EXACT m=8..12, TRANSFER MATRIX
+5. SECTION 5 & TABLE 2: TEMPLE TFIM, EXACT m=8..12, TRANSFER MATRIX & GT
 ================================================================================
 Check m=3 Z_0: direct=13.635319, transfer_matrix=13.635319, Lambda_+=2.474655
 Temple m=3 TFIM: Z_exc0=6.2463, Z_exc_min=4.9877, Z_exc_max=7.8223, sigma_1^2=0.0675, E1_low=-4.0265
@@ -68,7 +97,7 @@ Exact TFIM diag benchmark (m = 8, 10, 12):
   m=12: E1=-17.5712, E1_low=-17.6342, (E1-E1_low)/m=0.0053, lam1^b/lam1=1.061
 
 Table 2: Macroscopic Pre-Flight Screening (TFIM, beta=0.5, J=0.5, h_x=0.15)
-m      k          E1_low       Z_0(beta)        Cert T_k >=   
+m      K          E1_low       Z_0(beta)        Cert T_K >=   
 -----------------------------------------------------------------
 3      1          -4.0336      1.3635e+01       0.4489        
 10     1          -14.6119     7.7464e+03       0.8078        
@@ -76,10 +105,12 @@ m      k          E1_low       Z_0(beta)        Cert T_k >=
 50     1          -75.0594     4.2627e+19       0.9995        
 100    1024       -150.6187    2.0203e+39       0.9997        
 100    1048576    -150.6187    2.0203e+39       0.7360        
-Transfer-matrix Table 2 compute runtime: 1.407 ms
+Transfer-matrix Table 2 compute runtime: 1.480 ms
 
 Critical inverse temperature beta_c = 1.1184
-At m=100, beta=0.5, eps=0.15: lambda_1^b = 2.5178e-07, a_max = 21, S(tau_0) = 65.1 bits
+At m=100, beta=0.5, eps=0.15: lambda_1^b = 2.5178e-07, a_max (min-entropy) = 21, S(tau_0) = 65.1 bits
+Golden-Thompson purity (m=100, beta=0.5): Lambda_+(1.0)=4.5744, site_factor=0.7554, p2_GT <= 5.26e-13, a_max_GT = 40, T_{2^40} >= 0.2397, beta_GT = 0.9856
+  At beta=1.0: GT site_factor = 1.0037 (> 1, PB/Anderson dominates up to beta_c=1.1184)
 
 ================================================================================
 ALL NUMERICAL AND CIRCUIT CHECKS PASSED!
