@@ -199,8 +199,7 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.2), constrained_layout=Tru
 # Panel (a): Spectral-tail lower bounds vs. m
 # ------------------------------------------------------------------------------
 ax1.axvspan(3, 16, color="#eef2f7", alpha=0.85, zorder=0)
-ax1.text(10.0, 0.20, "Exact diag.\nzone ($m \\leq 16$)", ha="center", va="bottom",
-         fontsize=6.8, color="#4a5568")
+ax1.text(11.4, 0.20, "Exact diag.\nzone ($m \\leq 16$)", ha="center", va="bottom", fontsize=7.6, color="#4a5568")
 
 ax1.axvline(20, color="#c53030", linestyle="--", linewidth=1.2, zorder=2)
 ax1.text(21.6, 0.48, "Global Weyl\nbreakdown ($m=20$)", ha="left", va="center",
@@ -211,17 +210,17 @@ ax1.text(33.5, EPS_REF + 0.018, r"Tolerance $\epsilon = 0.15$", ha="center", va=
          fontsize=7.6, color="#2d3748")
 
 ax1.plot(m_exact, T1_exact, "o-", color="#1a202c", markersize=3.4, linewidth=1.3,
-         label=r"Exact $T_1$ ($m=3$--$12$)", zorder=5)
+         label="Exact $T_1$ ($m=3$\u2013$12$)", zorder=5)
 ax1.plot(m_weyl, T1_weyl, "s--", color="#d69e2e", markersize=2.9, linewidth=1.4,
          label=r"Weyl + Temple ($a=0$)", zorder=4)
 
-ax1.plot(m_all, TK_a0, "-", color="#2b6cb0", linewidth=1.9,
+ax1.plot(m_all, TK_a0, "-", color="#0000ff", linewidth=1.9,
          label=r"PB/Anderson ($a=0, K=1$)", zorder=3)
-ax1.plot(m_all, TK_a10, "-", color="#008080", linewidth=1.8,
+ax1.plot(m_all, TK_a10, "-", color="#ff0000", linewidth=1.8,
          label=r"PB/Anderson ($a=10, K=2^{10}$)", zorder=3)
-ax1.plot(m_all, TK_a20, "-", color="#805ad5", linewidth=1.8,
+ax1.plot(m_all, TK_a20, "-", color="#800080", linewidth=1.8,
          label=r"PB/Anderson ($a=20, K=2^{20}$)", zorder=3)
-ax1.plot(m_all, TK_gt_a20, "-.", color="#2f855a", linewidth=1.9,
+ax1.plot(m_all, TK_gt_a20, "-.", color="#808000", linewidth=1.9,
          label=r"GT purity ($a=20, K=2^{20}$)", zorder=4)
 ax1.plot(m_all, TK_gt_a40, "-", color="#dd6b20", linewidth=1.9,
          label=r"GT purity ($a=40, K=2^{40}$)", zorder=4)

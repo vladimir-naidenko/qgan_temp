@@ -147,17 +147,17 @@ Let the generator output rank be bounded by $K \le d$, and let $p_n = \Tr(\tau^n
         \label{eq:bernstein_var}
         v_n = \Var(Y) =
         \begin{cases}
-            \dfrac{1 + p_n}{2} - p_n^2 \le \dfrac{9}{16}, \; n \text{ odd}, \\[6pt]
-            \dfrac{1 + p_{n/2}^2}{2} - p_n^2 \le 1, \; n \text{ even}.
+            \dfrac{1 + p_n}{2} - p_n^2 \le \dfrac{9}{16},\;  n\; \text{odd}, \\[6pt]
+            \dfrac{1 + p_{n/2}^2}{2} - p_n^2 \le 1,\; n\; \text{even}.
         \end{cases}
     \end{equation}
     Fix an operational \emph{design margin} $\gamma > 0$, collect $N_{\mathrm{groups}}^{(n)}(\gamma)$ i.i.d.\ groups of $\tau^{\otimes n}$ where
 \begin{equation}
 \label{eq:renyi_complexity}
 \begin{aligned}[b]
-    N_{\mathrm{groups}}^{(n)}(\gamma) = \min\Biggl\{ 
-    & \left\lceil \frac{2 w_n^2 \ln(1/\nu)}{\gamma^2} \right\rceil, \\
-    & \left\lceil \left(\frac{8 \bar v_n}{\gamma^2} + \frac{4 w_n}{3\gamma}\right)\ln\frac{1}{\nu} \right\rceil \Biggr\}
+    N_{\mathrm{groups}}^{(n)}(\gamma) = &\min\Biggl\{ 
+     \left\lceil \frac{2 w_n^2 \ln(1/\nu)}{\gamma^2} \right\rceil, \\
+    & \left\lceil \left(\frac{8 \bar v_n}{\gamma^2} + \frac{4 w_n}{3\gamma}\right)\ln(1/\nu)\right\rceil \Biggr\}
 \end{aligned}
 \end{equation}
     (corresponding to $n\,N_{\mathrm{groups}}^{(n)}(\gamma)$ copies of $\tau$ total, independent of $d = 2^m$ for fixed $K, n, \gamma$), and certify impossibility ($r \ge \epsilon$) whenever $\hat p_n \le t_{K,n} - \gamma/2$. Using the \emph{unconditional} variance upper bounds $\bar v_n = 9/16$ (odd $n$) and $\bar v_n = 1$ (even $n$) in~\eqref{eq:renyi_complexity} guarantees \emph{both} \textbf{soundness} ($\Pr\{\text{false certification when } p_n > t_{K,n}\} \le \nu$) and \textbf{completeness} ($\Pr\{\text{missed certification when } p_n \le t_{K,n} - \gamma\} \le \nu$) individually, because the two hypotheses are mutually exclusive for any fixed $\tau$ and require no union bound.
@@ -278,7 +278,7 @@ Third, for pure-$p_3$ expressibility screening without $Z^{(3)}$ readout, wire~$
         \lstick{$q^{(2)}_j$} & \ctrl{1} & \targ{}  & \qw       & \gate[2]{W_{2,3}\text{ (2 CNOTs)}} & \meter{} & \rstick{$b_{j,2}$}\setwiretype{c} \\
         \lstick{$q^{(3)}_j$} & \targ{}  & \qw      & \ctrl{-2} &                                    & \meter{} & \rstick{$b_{j,3}$}\setwiretype{c}
     \end{quantikz}
-    \caption{Analytical $5$-CNOT diagonalizer $U_5 = (I_1 \otimes W_{2,3})L$ (Remark~\ref{rem:c3_4cnot}), where $q_j^{(r)}$ is the $j$-th qubit of copy $r$. When wire~$1$ is measured ($b_{j,1}$), $U_5$ simultaneously diagonalizes $(c_3, Z^{(3)})$ in just $5$ CNOTs without $T$ gates in $L$; for pure-$p_3$ screening, leaving wire~$1$ unmeasured (traced out) cuts qubit readouts from $3m$ to $2m$, while $(b_{j,2}, b_{j,3})$ directly yield $\kappa_j = (b_{j,3} - b_{j,2}) \bmod 3$ via~\eqref{eq:u3_readout}.}
+   \caption{Analytical $5$-CNOT pure-$p_3$ diagonalizer $U_5 = (I_1 \otimes W_{2,3})L$ (Remark~\ref{rem:c3_4cnot}), where $q_j^{(r)}$ is the $j$-th qubit of copy $r$. Leaving the decoupled parity wire~$1$ unmeasured (traced out) avoids $T$ gates in $L$ and cuts qubit readouts from $3m$ to $2m$, while $(b_{j,2}, b_{j,3})$ directly yield $\kappa_j = (b_{j,3} - b_{j,2}) \bmod 3$ via~\eqref{eq:u3_readout}. (Adding a computational-basis measurement on wire~$1$ yields $b_{j,1}$ for simultaneous $(c_3, Z^{(3)})$ readout~\eqref{eq:u5_Z3} in virtual distillation.)}
     \label{fig:u5_circuit}
 \end{figure}
 
@@ -520,7 +520,7 @@ We have extended pre-flight expressibility auditing for quantum generative model
     \label{tab:u4_angles}
 \end{table*}
 
-Using the single-qubit ZYZ Euler parameterization $E(\alpha, \beta, \gamma) := R_z(\alpha)\,R_y(\beta)\,R_z(\gamma)$, both two-qubit blocks $\tilde V'_{2,3}$ (Proposition~\ref{prop:destructive_Cn}) and $W_{2,3}$ (Remark~\ref{rem:c3_4cnot}) decompose as $e^{i\phi}\,(A \otimes B)\,W_{\mathrm{2\text{-}CNOT}}\,(C \otimes D)$ around the shared $2$-CNOT canonical Weyl kernel
+Using the standard Pauli rotation convention $R_\sigma(\theta) := \exp(-i\theta\sigma/2)$ for $\sigma \in \{X, Y, Z\}$, $S = \diag(1, i)$, and the single-qubit ZYZ Euler parameterization $E(\alpha, \beta, \gamma) := R_z(\alpha)\,R_y(\beta)\,R_z(\gamma)$, both two-qubit blocks $\tilde V'_{2,3}$ (Proposition~\ref{prop:destructive_Cn}) and $W_{2,3}$ (Remark~\ref{rem:c3_4cnot}) decompose as $e^{i\phi}\,(A \otimes B)\,W_{\mathrm{2\text{-}CNOT}}\,(C \otimes D)$ around the shared $2$-CNOT canonical Weyl kernel
 \[
 \begin{aligned}
     W_{\mathrm{2\text{-}CNOT}} = (S_2\otimes S_3)\,\mathrm{CNOT}_{2\to 3}\,\bigl(R_x(-2a_2)\\\otimes R_z(-2a_3)\bigr)\,\mathrm{CNOT}_{2\to 3}\,(S_2^\dagger\otimes S_3^\dagger),
