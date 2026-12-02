@@ -232,7 +232,7 @@ ax1.plot(m_weyl, T1_weyl, "s--", color="#d69e2e", markersize=2.8, linewidth=1.4,
 
 ax1.plot(m_all, TK_a0, "-", color="#1d4ed8", linewidth=1.8,
          label=r"PB/Anderson ($a=0, K=1$)", zorder=3)
-ax1.plot(m_all, TK_a10, "-", color="#dc2626", linewidth=1.8,
+ax1.plot(m_all, TK_a10, "-", color="#ff0000", linewidth=1.8,
          label=r"PB/Anderson ($a=10, K=2^{10}$)", zorder=3)
 ax1.plot(m_all, TK_a20, "-", color="#7e22ce", linewidth=1.8,
          label=r"PB/Anderson ($a=20, K=2^{20}$)", zorder=3)
@@ -247,7 +247,7 @@ ax1.set_xlabel(r"System qubit count $m$")
 ax1.set_ylabel(r"Certified lower bound on $T_K$")
 ax1.set_title(r"(a) Mixed-field Ising scaling ($\beta = 0.5$)")
 ax1.grid(True, linestyle="-", alpha=0.22)
-ax1.legend(loc="lower right", bbox_to_anchor=(91.5, 0.185),
+ax1.legend(loc="lower right", bbox_to_anchor=(92, 0.185),
            bbox_transform=ax1.transData, borderaxespad=0.0,
            frameon=True, framealpha=0.95, edgecolor="#cbd5e0",
            handlelength=1.35, borderpad=0.32, labelspacing=0.22)
