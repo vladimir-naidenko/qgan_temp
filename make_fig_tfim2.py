@@ -214,8 +214,8 @@ fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(10.6, 4.25), constrained_layout=Tr
 # Panel (a): Spectral-tail lower bounds vs. m
 # ------------------------------------------------------------------------------
 ax1.axvspan(3, 16, color="#eef2f7", alpha=0.85, zorder=0)
-ax1.text(11, 0.195, "Exact diag.\nzone ($m \\leq 16$)", ha="center", va="bottom",
-         fontsize=7.2, linespacing=1.15, color="#4a5568")
+ax1.text(9.9, 0.195, "Exact diag.\nzone\n($m \\leq 16$)", ha="center", va="bottom",
+         fontsize=7.1, linespacing=1.15, color="#4a5568")
 
 ax1.axvline(20, color="#c53030", linestyle="--", linewidth=1.2, zorder=2)
 ax1.text(21.6, 0.48, "Global Weyl\nbreakdown ($m=20$)", ha="left", va="center",
@@ -232,7 +232,7 @@ ax1.plot(m_weyl, T1_weyl, "s--", color="#d69e2e", markersize=2.8, linewidth=1.4,
 
 ax1.plot(m_all, TK_a0, "-", color="#1d4ed8", linewidth=1.8,
          label=r"PB/Anderson ($a=0, K=1$)", zorder=3)
-ax1.plot(m_all, TK_a10, "-", color="#ff0000", linewidth=1.8,
+ax1.plot(m_all, TK_a10, "-", color="#dc2626", linewidth=1.8,
          label=r"PB/Anderson ($a=10, K=2^{10}$)", zorder=3)
 ax1.plot(m_all, TK_a20, "-", color="#7e22ce", linewidth=1.8,
          label=r"PB/Anderson ($a=20, K=2^{20}$)", zorder=3)
