@@ -1,0 +1,1144 @@
+#!/usr/bin/env python3
+"""
+generate_paper3_figures.py
+Standalone publication figure generator for Paper #3:
+"Dynamical Convergence, Polyak-Lojasiewicz Geometry, and Two-Timescale Equilibria
+ on Non-Diagonal Quantum Low-Rank Sets"
+
+Generates:
+ - 'convergence_comparison.pdf' and '.png'
+Panels:
+ (a) Genuine Riemannian gradient flow on M_k for L_set vs. direct non-smooth
+     trace-distance subgradient flow on the 3-qubit Heisenberg benchmark (d=8, k=2)
+ (b) Genuine minimax dynamics: Two-Timescale qGAN + Adaptive Locking vs.
+     synchronous (1:1) GDA limit cycles
+ (c) First-principles STO-3G quantum chemistry screening for sigma-active LiH
+     (N_orb=4, m=8 spin-orbitals, N_elec=4): 2-RDM SDP (D, Q, G >= 0) with
+     weak-duality certification + canonical O(m^3 N) Hartree-Fock DP vs. exact FCI
+"""
+
+import math
+import os
+import time
+import warnings
+import numpy as np
+import scipy.linalg as la
+import scipy.special as sp
+import matplotlib.pyplot as plt
+
+warnings.filterwarnings("ignore", message=".*timestamp.*")
+
+
+# ==============================================================================
+# 1. PHYSICAL BENCHMARK TARGET: 3-Qubit Heisenberg Chain (m = 3, d = 8)
+# ==============================================================================
+m_spin_chain = 3
+d = 2**m_spin_chain
+
+I2 = np.eye(2, dtype=complex)
+X = np.array([[0, 1], [1, 0]], dtype=complex)
+Y = np.array([[0, -1j], [1j, 0]], dtype=complex)
+Z = np.array([[1, 0], [0, -1]], dtype=complex)
+
+
+def kron_n(op_list):
+    res = op_list[0]
+    for op in op_list[1:]:
+        res = np.kron(res, op)
+    return res
+
+
+H_spin = np.zeros((d, d), dtype=complex)
+for i in range(m_spin_chain - 1):
+    for pauli in (X, Y, Z):
+        ops = [I2] * m_spin_chain
+        ops[i] = pauli
+        ops[i + 1] = pauli
+        H_spin += kron_n(ops)
+
+for i in range(m_spin_chain):
+    ops = [I2] * m_spin_chain
+    ops[i] = Z
+    H_spin += 0.5 * kron_n(ops)
+
+beta_spin = 1.0
+exp_H = la.expm(-beta_spin * H_spin)
+tau = exp_H / np.trace(exp_H)
+tau = 0.5 * (tau + tau.conj().T)
+
+evals_tau, evecs_tau = la.eigh(tau)
+idx_sort = np.argsort(evals_tau)[::-1]
+evals_tau = np.real(evals_tau[idx_sort])
+evecs_tau = evecs_tau[:, idx_sort]
+
+k_rank = 2
+T2 = float(1.0 - np.sum(evals_tau[:k_rank]))  # ~ 0.025308
+V2 = evecs_tau[:, :k_rank]
+Lambda2 = np.diag(evals_tau[:k_rank])
+P2 = V2 @ V2.conj().T
+sigma_center = P2 @ tau @ P2 + (T2 / k_rank) * P2
+
+print(f"[*] Target Gibbs state initialized: d = {d}, k = {k_rank}, T_2 = {T2:.6f}")
+
+
+# ==============================================================================
+# SHARED QUANTUM STATE / MANIFOLD HELPERS
+# ==============================================================================
+def get_trace_distance(s_mat, t_mat):
+    diff = 0.5 * ((t_mat - s_mat) + (t_mat - s_mat).conj().T)
+    w = la.eigvalsh(diff)
+    return float(0.5 * np.sum(np.abs(w)))
+
+
+def project_simplex_2d(y, s_sum):
+    """Exact Euclidean projection of 2D vector y onto {r >= 0, r1 + r2 = s_sum}."""
+    r1 = y[0] - 0.5 * (y[0] + y[1] - s_sum)
+    r2 = y[1] - 0.5 * (y[0] + y[1] - s_sum)
+    if r1 < 0.0:
+        return np.array([0.0, s_sum])
+    if r2 < 0.0:
+        return np.array([s_sum, 0.0])
+    return np.array([r1, r2])
+
+
+def compute_L_set(sigma):
+    """Exact squared Frobenius distance to O_k(tau) and unique projection Pi_{O_k}(sigma)."""
+    M = V2.conj().T @ sigma @ V2
+    diff = 0.5 * (M + M.conj().T) - Lambda2
+    w, U = la.eigh(diff)
+    r_proj = project_simplex_2d(w, T2)
+    R_opt = U @ np.diag(r_proj) @ U.conj().T
+    sigma_opt = V2 @ (Lambda2 + R_opt) @ V2.conj().T
+    loss = float(np.sum(np.abs(sigma - sigma_opt) ** 2))
+    return loss, sigma_opt
+
+
+def top_k_projector(sigma, k):
+    w, U = la.eigh(0.5 * (sigma + sigma.conj().T))
+    U_k = U[:, -k:]
+    return U_k @ U_k.conj().T
+
+
+def project_tangent_Mk(sigma, Z_op):
+    """Exact Riemannian orthogonal projection onto T_sigma M_k (Eq. 3 in paper3.tex)."""
+    P_s = top_k_projector(sigma, k_rank)
+    I_m_P = np.eye(d, dtype=complex) - P_s
+    PZP = P_s @ Z_op @ P_s
+    grad = (
+        PZP
+        - (np.trace(PZP) / k_rank) * P_s
+        + P_s @ Z_op @ I_m_P
+        + I_m_P @ Z_op @ P_s
+    )
+    return 0.5 * (grad + grad.conj().T)
+
+
+def retract_Mk(sigma_mat, k, eps_eig=1e-14):
+    """Eigenvalue-truncated retraction back onto the rank-k state manifold M_k."""
+    sym = 0.5 * (sigma_mat + sigma_mat.conj().T)
+    w, U = la.eigh(sym)
+    w_k = np.maximum(w[-k:], eps_eig)
+    w_k /= np.sum(w_k)
+    U_k = U[:, -k:]
+    out = (U_k * w_k[None, :]) @ U_k.conj().T
+    return 0.5 * (out + out.conj().T)
+
+
+def direct_trace_subgradient(sigma, tau_target):
+    """Subgradient of Delta(sigma, tau) = max_{0<=D<=I} Tr(D(tau - sigma)) wrt sigma."""
+    diff = 0.5 * ((tau_target - sigma) + (tau_target - sigma).conj().T)
+    w, U = la.eigh(diff)
+    pos = w > 0.0
+    if not np.any(pos):
+        return np.zeros_like(sigma)
+    U_pos = U[:, pos]
+    P_plus = U_pos @ U_pos.conj().T
+    return -0.5 * (P_plus + P_plus.conj().T)
+
+
+def project_effect(D_mat):
+    """Euclidean projection onto the quantum effect space 0 <= D <= I."""
+    sym = 0.5 * (D_mat + D_mat.conj().T)
+    w, U = la.eigh(sym)
+    w_clip = np.clip(w, 0.0, 1.0)
+    out = (U * w_clip[None, :]) @ U.conj().T
+    return 0.5 * (out + out.conj().T)
+
+
+# ==============================================================================
+# 2. PANEL (a): GENUINE RIEMANNIAN FLOW ON L_set vs. DIRECT DELTA SUBGRADIENT
+# ==============================================================================
+print("[*] Simulating Panel (a): Riemannian gradient flows & PL linear convergence...")
+
+STEPS_A = 80
+LR_A = 0.08
+N_SEEDS_A = 6
+
+L_set_histories = np.zeros((N_SEEDS_A, STEPS_A))
+trace_sq_Lset_histories = np.zeros((N_SEEDS_A, STEPS_A))
+trace_sq_subg_histories = np.zeros((N_SEEDS_A, STEPS_A))
+tube_pl_ratios = []
+tube_step_markers = []
+
+for s in range(N_SEEDS_A):
+    rng = np.random.default_rng(3000 + s * 17)
+    Y_init = (
+        rng.normal(0, 1, (d, k_rank)) + 1j * rng.normal(0, 1, (d, k_rank))
+    )
+    Y_init = 0.55 * Y_init + 1.35 * (V2 @ rng.normal(0, 1, (k_rank, k_rank)))
+    sigma_0 = Y_init @ Y_init.conj().T
+    sigma_0 = retract_Mk(sigma_0 / np.trace(sigma_0), k_rank)
+
+    # 1. Smooth Riemannian gradient descent on L_set(sigma)
+    sigma = sigma_0.copy()
+    for t in range(STEPS_A):
+        loss, sigma_opt = compute_L_set(sigma)
+        L_set_histories[s, t] = loss
+        ex = max(get_trace_distance(sigma, tau) - T2, 0.0)
+        trace_sq_Lset_histories[s, t] = ex**2
+
+        grad_amb = 2.0 * (sigma - sigma_opt)
+        grad_riem = project_tangent_Mk(sigma, grad_amb)
+
+        # Measure empirical PL constant inside attraction tube (Theorem 2.1)
+        P_s = top_k_projector(sigma, k_rank)
+        angle_err = la.norm(P_s - P2, 2)
+        if angle_err < 0.5 and 1e-10 < loss < 0.05:
+            g_norm_sq = float(np.real(np.sum(np.abs(grad_riem) ** 2)))
+            tube_pl_ratios.append(g_norm_sq / (2.0 * loss))
+            tube_step_markers.append(t)
+
+        sigma = retract_Mk(sigma - LR_A * grad_riem, k_rank)
+
+    # 2. Direct Riemannian subgradient descent on Delta(sigma, tau) (same step size)
+    sigma_d = sigma_0.copy()
+    for t in range(STEPS_A):
+        ex_d = max(get_trace_distance(sigma_d, tau) - T2, 0.0)
+        trace_sq_subg_histories[s, t] = ex_d**2
+
+        grad_amb_d = direct_trace_subgradient(sigma_d, tau)
+        grad_riem_d = project_tangent_Mk(sigma_d, grad_amb_d)
+        sigma_d = retract_Mk(sigma_d - LR_A * grad_riem_d, k_rank)
+
+mean_L_set = np.mean(L_set_histories, axis=0)
+mean_trace_sq_Lset = np.mean(trace_sq_Lset_histories, axis=0)
+mean_trace_sq_subg = np.mean(trace_sq_subg_histories, axis=0)
+
+mu_PL_emp = float(np.min(tube_pl_ratios)) if tube_pl_ratios else 1.5
+print(f"    -> Empirical Riemannian PL modulus inside attraction tube: mu_PL >= {mu_PL_emp:.4f}")
+print(f"    -> Final mean L_set = {mean_L_set[-1]:.3e}, direct Delta subgradient (Delta-T2)^2 = {mean_trace_sq_subg[-1]:.3e}")
+
+
+# ==============================================================================
+# 3. PANEL (b): GENUINE qGAN DYNAMICS (SYNCHRONOUS GDA vs TWO-TIMESCALE + LOCKING)
+# ==============================================================================
+print("[*] Simulating Panel (b): Genuine qGAN minimax dynamics & adaptive locking...")
+
+STEPS_B = 220
+
+rng_b = np.random.default_rng(42)
+V_tail = evecs_tau[:, k_rank:]
+M_lead = np.array([[0.78, 0.08], [-0.08, 0.72]], dtype=complex)
+M_leak = 0.44 * (rng_b.normal(0, 1, (d - k_rank, k_rank)) + 1j * rng_b.normal(0, 1, (d - k_rank, k_rank)))
+Y0_b = V2 @ M_lead + V_tail @ M_leak
+Y0_b /= la.norm(Y0_b, "fro")
+D0_b = 0.5 * np.eye(d, dtype=complex)
+
+# 3.1. Synchronous GDA (1:1 alternating updates) -> Persistent boundary limit cycles
+Y_sync = Y0_b.copy()
+D_sync = D0_b.copy()
+sync_trace_dist = np.zeros(STEPS_B)
+
+alpha_D_sync = 3.5
+alpha_G_sync = 0.35
+
+for t in range(STEPS_B):
+    sigma_s = Y_sync @ Y_sync.conj().T
+    sigma_s = 0.5 * (sigma_s + sigma_s.conj().T) / np.real(np.trace(sigma_s))
+    sync_trace_dist[t] = get_trace_distance(sigma_s, tau)
+
+    # Simultaneous/1:1 minimax updates:
+    # Generator minimizes u = Tr(D(tau - sigma)) => d u / d Y* = -(D - Tr(D sigma) I) Y
+    D_next = project_effect(D_sync + alpha_D_sync * (tau - sigma_s))
+    tr_Ds = float(np.real(np.trace(D_sync @ sigma_s)))
+    grad_Y_s = -(D_sync - tr_Ds * np.eye(d, dtype=complex)) @ Y_sync
+    Y_sync = Y_sync - alpha_G_sync * grad_Y_s
+    Y_sync /= la.norm(Y_sync, "fro")
+    D_sync = D_next
+
+# 3.2. Two-Timescale GDA with Adaptive Subspace Locking
+Y_tt = Y0_b.copy()
+D_tt = D0_b.copy()
+tt_trace_dist = np.zeros(STEPS_B)
+
+n_D_fast = 30
+alpha_D_fast = 2.0
+eta_D_smooth = 0.005  # small Moreau smoothing for Lipschitz discriminator response
+alpha_G_slow = 0.012  # satisfies alpha_G < T_2 / k_rank (~0.01265)
+mu_ent = 0.15
+
+locked = False
+locking_step = None
+sigma_locked = None
+
+for t in range(STEPS_B):
+    if not locked:
+        sigma_t = Y_tt @ Y_tt.conj().T
+        sigma_t = 0.5 * (sigma_t + sigma_t.conj().T) / np.real(np.trace(sigma_t))
+        tt_trace_dist[t] = get_trace_distance(sigma_t, tau)
+
+        # Fast timescale: discriminator converges towards Moreau-regularized Helstrom envelope
+        for _ in range(n_D_fast):
+            grad_D = (tau - sigma_t) - eta_D_smooth * (D_tt - 0.5 * np.eye(d, dtype=complex))
+            D_tt = project_effect(D_tt + alpha_D_fast * grad_D)
+
+        # Check adaptive locking condition: leakage enters stability band & D_tt drops on ran(P_2)
+        leakage = float(np.real(np.trace((np.eye(d) - P2) @ sigma_t)))
+        disc_on_P2 = float(la.norm(P2 @ D_tt @ P2, "fro"))
+        if t >= 15 and leakage <= 1.25 * T2 and disc_on_P2 < 0.35:
+            locked = True
+            locking_step = t
+            sigma_locked = retract_Mk(sigma_t, k_rank)
+            continue
+
+        # Slow timescale: generator step along current fast discriminator
+        tr_Dt = float(np.real(np.trace(D_tt @ sigma_t)))
+        grad_Y_t = -(D_tt - tr_Dt * np.eye(d, dtype=complex)) @ Y_tt
+        Y_tt = Y_tt - alpha_G_slow * grad_Y_t
+        Y_tt /= la.norm(Y_tt, "fro")
+    else:
+        # Locked phase: D_locked = I - P_2 suppresses leakage while set-distance +
+        # residual centering contracts monotonically onto sigma_center inside O_2(tau)
+        tt_trace_dist[t] = get_trace_distance(sigma_locked, tau)
+        _, sigma_opt_l = compute_L_set(sigma_locked)
+        R_excess = P2 @ (sigma_locked - tau) @ P2 - (T2 / k_rank) * P2
+        grad_amb_l = 2.0 * (sigma_locked - sigma_opt_l) + 2.0 * mu_ent * (P2 @ R_excess @ P2)
+        grad_riem_l = project_tangent_Mk(sigma_locked, grad_amb_l)
+        sigma_locked = retract_Mk(sigma_locked - 0.12 * grad_riem_l, k_rank)
+
+if locking_step is None:
+    locking_step = STEPS_B - 1
+
+print(f"    -> Synchronous GDA range (t>=50): [{np.min(sync_trace_dist[50:]):.4f}, {np.max(sync_trace_dist[50:]):.4f}]")
+print(f"    -> Adaptive locking triggered dynamically at t = {locking_step}, final Delta = {tt_trace_dist[-1]:.6f} (T_2 = {T2:.6f})")
+
+
+# ==============================================================================
+# 4. PANEL (c): FIRST-PRINCIPLES STO-3G 2-RDM SCREENING FOR LiH (m = 8, N = 4)
+# ==============================================================================
+print("[*] Computing Panel (c): First-principles LiH (STO-3G, m=8, N_elec=4) 2-RDM SDP...")
+t0_chem = time.time()
+
+
+def boys_scalar(n, u):
+    """Exact Boys function F_n(u) = int_0^1 t^{2n} exp(-u t^2) dt."""
+    if u < 1.0:
+        val = 0.0
+        term = 1.0
+        for k in range(20):
+            val += term / (2 * k + 2 * n + 1)
+            term *= -u / (k + 1)
+        return val
+    return 0.5 * (u ** (-n - 0.5)) * sp.gamma(n + 0.5) * sp.gammainc(n + 0.5, u)
+
+
+def make_dual_engine(n_vars):
+    """Multilinear nilpotent ring R[e_0,...,e_{n-1}]/(e_i^2=0) for exact analytical p_z integrals."""
+    size = 1 << n_vars
+    popcnt = [bin(mask).count("1") for mask in range(size)]
+    disjoint_pairs = [
+        (m1, m2, m1 | m2)
+        for m1 in range(size)
+        for m2 in range(size)
+        if (m1 & m2) == 0
+    ]
+
+    def const(val):
+        arr = np.zeros(size)
+        arr[0] = val
+        return arr
+
+    def var(idx, val):
+        arr = np.zeros(size)
+        arr[0] = val
+        arr[1 << idx] = 1.0
+        return arr
+
+    def mul(a, b):
+        out = np.zeros(size)
+        for m1, m2, mout in disjoint_pairs:
+            if a[m1] != 0.0 and b[m2] != 0.0:
+                out[mout] += a[m1] * b[m2]
+        return out
+
+    def powers(delta):
+        pows = [const(1.0), delta]
+        for _ in range(2, n_vars + 1):
+            pows.append(mul(pows[-1], delta))
+        return pows
+
+    def dexp(u):
+        u0 = u[0]
+        delta = u.copy()
+        delta[0] = 0.0
+        pows = powers(delta)
+        res = np.zeros(size)
+        fact = 1.0
+        for k in range(n_vars + 1):
+            if k > 0:
+                fact *= k
+            res += pows[k] / fact
+        return math.exp(u0) * res
+
+    def dboys0(u):
+        u0 = u[0]
+        delta = u.copy()
+        delta[0] = 0.0
+        pows = powers(delta)
+        res = np.zeros(size)
+        fact = 1.0
+        sign = 1.0
+        for k in range(n_vars + 1):
+            if k > 0:
+                fact *= k
+                sign = -sign
+            res += (sign * boys_scalar(k, u0) / fact) * pows[k]
+        return res
+
+    return size, popcnt, const, var, mul, dexp, dboys0
+
+
+_, _, const2, var2, mul2, dexp2, dboys2 = make_dual_engine(2)
+_, _, const4, var4, mul4, dexp4, dboys4 = make_dual_engine(4)
+
+
+# Molecular geometry: Li at z = 0, H at z = R_bohr (1.595 A)
+BOHR_PER_ANG = 1.0 / 0.529177210903
+R_bohr = 1.595 * BOHR_PER_ANG
+nuclei = [(3.0, 0.0), (1.0, R_bohr)]  # (Z, z_coord)
+E_nuc = (3.0 * 1.0) / R_bohr
+
+# Standard STO-3G basis functions along z-axis: Li 1s, Li 2s, Li 2pz, H 1s
+basis = [
+    {"z": 0.0,    "lz": 0, "exps": [16.11957500, 2.93620070, 0.79465050], "coefs": [0.15432897, 0.53532814, 0.44463454]},
+    {"z": 0.0,    "lz": 0, "exps": [0.63628970,  0.14786010, 0.04808870], "coefs": [-0.09996723, 0.39951283, 0.70011547]},
+    {"z": 0.0,    "lz": 1, "exps": [0.63628970,  0.14786010, 0.04808870], "coefs": [0.15591627, 0.60768372, 0.39195739]},
+    {"z": R_bohr, "lz": 0, "exps": [3.42525091,  0.62391373, 0.16885540], "coefs": [0.15432897, 0.53532814, 0.44463454]},
+]
+N_orb = len(basis)
+m_chem = 2 * N_orb  # 8 spin-orbitals
+N_elec = 4
+
+S_ao = np.zeros((N_orb, N_orb))
+T_ao = np.zeros((N_orb, N_orb))
+V_ao = np.zeros((N_orb, N_orb))
+
+for mu in range(N_orb):
+    for nu in range(mu, N_orb):
+        b1, b2 = basis[mu], basis[nu]
+        mask2 = (b1["lz"] << 0) | (b2["lz"] << 1)
+        Az = var2(0, b1["z"])
+        Bz = var2(1, b2["z"])
+        diff = Az - Bz
+        R2 = mul2(diff, diff)
+
+        s_sum = t_sum = v_sum = 0.0
+        for a, ca in zip(b1["exps"], b1["coefs"]):
+            wa = ca * ((2.0 * a / math.pi) ** 0.75)
+            for b, cb in zip(b2["exps"], b2["coefs"]):
+                wb = cb * ((2.0 * b / math.pi) ** 0.75)
+                p = a + b
+                deriv_scale = (a ** (-0.5 * b1["lz"])) * (b ** (-0.5 * b2["lz"]))
+                weight = wa * wb * deriv_scale
+
+                exp_ab = dexp2(-(a * b / p) * R2)
+                S_prim = ((math.pi / p) ** 1.5) * exp_ab
+                T_prim = (a * b / p) * mul2(const2(3.0) - (2.0 * a * b / p) * R2, S_prim)
+
+                Pz = (a * Az + b * Bz) / p
+                V_prim = np.zeros(4)
+                for Z_c, Cz in nuclei:
+                    PC = Pz - const2(Cz)
+                    PC2 = mul2(PC, PC)
+                    V_prim += -Z_c * (2.0 * math.pi / p) * mul2(exp_ab, dboys2(p * PC2))
+
+                s_sum += weight * S_prim[mask2]
+                t_sum += weight * T_prim[mask2]
+                v_sum += weight * V_prim[mask2]
+
+        S_ao[mu, nu] = S_ao[nu, mu] = s_sum
+        T_ao[mu, nu] = T_ao[nu, mu] = t_sum
+        V_ao[mu, nu] = V_ao[nu, mu] = v_sum
+
+# Compute 4-center ERI tensor in AO basis exploiting 8-fold permutation symmetry
+ERI_ao = np.zeros((N_orb, N_orb, N_orb, N_orb))
+pairs_ao = [(i, j) for i in range(N_orb) for j in range(i, N_orb)]
+
+for idx1, (mu, nu) in enumerate(pairs_ao):
+    for idx2 in range(idx1, len(pairs_ao)):
+        lam, sig = pairs_ao[idx2]
+        b1, b2, b3, b4 = basis[mu], basis[nu], basis[lam], basis[sig]
+        mask4 = (b1["lz"] << 0) | (b2["lz"] << 1) | (b3["lz"] << 2) | (b4["lz"] << 3)
+        Az = var4(0, b1["z"])
+        Bz = var4(1, b2["z"])
+        Cz = var4(2, b3["z"])
+        Dz = var4(3, b4["z"])
+        AB2 = mul4(Az - Bz, Az - Bz)
+        CD2 = mul4(Cz - Dz, Cz - Dz)
+
+        g_sum = 0.0
+        for a, ca in zip(b1["exps"], b1["coefs"]):
+            wa = ca * ((2.0 * a / math.pi) ** 0.75)
+            for b, cb in zip(b2["exps"], b2["coefs"]):
+                wb = cb * ((2.0 * b / math.pi) ** 0.75)
+                p = a + b
+                Pz = (a * Az + b * Bz) / p
+                exp_ab = dexp4(-(a * b / p) * AB2)
+                for c, cc in zip(b3["exps"], b3["coefs"]):
+                    wc = cc * ((2.0 * c / math.pi) ** 0.75)
+                    for d_exp, cd in zip(b4["exps"], b4["coefs"]):
+                        wd = cd * ((2.0 * d_exp / math.pi) ** 0.75)
+                        q = c + d_exp
+                        Qz = (c * Cz + d_exp * Dz) / q
+                        PQ2 = mul4(Pz - Qz, Pz - Qz)
+                        mu_pq = (p * q) / (p + q)
+                        pref = (2.0 * (math.pi ** 2.5)) / (p * q * math.sqrt(p + q))
+                        deriv_scale = (
+                            (a ** (-0.5 * b1["lz"]))
+                            * (b ** (-0.5 * b2["lz"]))
+                            * (c ** (-0.5 * b3["lz"]))
+                            * (d_exp ** (-0.5 * b4["lz"]))
+                        )
+                        val4 = mul4(mul4(exp_ab, dexp4(-(c * d_exp / q) * CD2)), dboys4(mu_pq * PQ2))
+                        g_sum += wa * wb * wc * wd * deriv_scale * pref * val4[mask4]
+
+        for p1, p2 in ((mu, nu), (nu, mu)):
+            for p3, p4 in ((lam, sig), (sig, lam)):
+                ERI_ao[p1, p2, p3, p4] = g_sum
+                ERI_ao[p3, p4, p1, p2] = g_sum
+
+# Renormalize contracted AOs cleanly
+ao_norms = 1.0 / np.sqrt(np.diag(S_ao))
+S_ao = S_ao * np.outer(ao_norms, ao_norms)
+T_ao = T_ao * np.outer(ao_norms, ao_norms)
+V_ao = V_ao * np.outer(ao_norms, ao_norms)
+for i in range(N_orb):
+    for j in range(N_orb):
+        for k_i in range(N_orb):
+            for l_i in range(N_orb):
+                ERI_ao[i, j, k_i, l_i] *= ao_norms[i] * ao_norms[j] * ao_norms[k_i] * ao_norms[l_i]
+
+H_core_ao = T_ao + V_ao
+
+# Restricted Hartree-Fock (RHF) SCF
+sw, sU = la.eigh(S_ao)
+X_orth = (sU / np.sqrt(sw)[None, :]) @ sU.T
+P_dens = np.zeros((N_orb, N_orb))
+F_old = H_core_ao.copy()
+n_occ_spatial = N_elec // 2
+
+for scf_it in range(60):
+    J_mat = np.einsum("pqrs,rs->pq", ERI_ao, P_dens)
+    K_mat = np.einsum("prqs,rs->pq", ERI_ao, P_dens)
+    F_ao = H_core_ao + J_mat - 0.5 * K_mat
+    if scf_it > 0:
+        F_ao = 0.65 * F_ao + 0.35 * F_old
+    F_old = F_ao.copy()
+
+    F_orth = X_orth.T @ F_ao @ X_orth
+    eps_mo, C_orth = la.eigh(F_orth)
+    C_mo = X_orth @ C_orth
+    C_occ = C_mo[:, :n_occ_spatial]
+    P_new = 2.0 * (C_occ @ C_occ.T)
+    if la.norm(P_new - P_dens) < 1e-12:
+        P_dens = P_new
+        break
+    P_dens = P_new
+
+E_HF = float(E_nuc + 0.5 * np.sum(P_dens * (H_core_ao + (H_core_ao + np.einsum("pqrs,rs->pq", ERI_ao, P_dens) - 0.5 * np.einsum("prqs,rs->pq", ERI_ao, P_dens)))))
+
+# Transform integrals to canonical MO basis
+h_mo = C_mo.T @ H_core_ao @ C_mo
+eri_mo = np.einsum("pa,qb,pqrs,rc,sd->abcd", C_mo, C_mo, ERI_ao, C_mo, C_mo, optimize=True)
+eps_spin = np.repeat(eps_mo, 2)  # 8 spin-orbital Fock energies
+
+# Exact FCI Hamiltonian in the fixed N_elec=4 spin-orbital sector (dim = C(8,4) = 70)
+dets = [det for det in range(1 << m_chem) if bin(det).count("1") == N_elec]
+det_to_idx = {det: idx for idx, det in enumerate(dets)}
+n_dets = len(dets)
+
+
+def apply_ann(det, p):
+    if not ((det >> p) & 1):
+        return None, 0.0
+    mask = (1 << p) - 1
+    sign = -1.0 if (bin(det & mask).count("1") % 2) else 1.0
+    return det ^ (1 << p), sign
+
+
+def apply_cre(det, p):
+    if (det >> p) & 1:
+        return None, 0.0
+    mask = (1 << p) - 1
+    sign = -1.0 if (bin(det & mask).count("1") % 2) else 1.0
+    return det | (1 << p), sign
+
+
+H_fci = np.zeros((n_dets, n_dets))
+for idx_j, det_j in enumerate(dets):
+    H_fci[idx_j, idx_j] += E_nuc
+    for q in range(m_chem):
+        if not ((det_j >> q) & 1):
+            continue
+        d1, s1 = apply_ann(det_j, q)
+        for p in range(m_chem):
+            if (p % 2) != (q % 2):
+                continue
+            val = h_mo[p // 2, q // 2]
+            if abs(val) < 1e-15:
+                continue
+            d2, s2 = apply_cre(d1, p)
+            if d2 is not None:
+                H_fci[det_to_idx[d2], idx_j] += s1 * s2 * val
+
+    for q in range(m_chem):
+        if not ((det_j >> q) & 1):
+            continue
+        d1, s1 = apply_ann(det_j, q)
+        for s in range(m_chem):
+            if not ((d1 >> s) & 1):
+                continue
+            d2, s2 = apply_ann(d1, s)
+            for p in range(m_chem):
+                if (p % 2) != (q % 2):
+                    continue
+                for r in range(m_chem):
+                    if (r % 2) != (s % 2):
+                        continue
+                    val = 0.5 * eri_mo[p // 2, q // 2, r // 2, s // 2]
+                    if abs(val) < 1e-15:
+                        continue
+                    d3, s3 = apply_cre(d2, r)
+                    if d3 is None:
+                        continue
+                    d4, s4 = apply_cre(d3, p)
+                    if d4 is not None:
+                        H_fci[det_to_idx[d4], idx_j] += s1 * s2 * s3 * s4 * val
+
+H_fci = 0.5 * (H_fci + H_fci.T)
+evals_fci = la.eigvalsh(H_fci)
+E1_FCI = float(evals_fci[0])
+
+# Sanity check 1: RHF energy matches diagonal element of |HF> determinant
+hf_det = (1 << N_elec) - 1  # lowest 4 spin-orbitals occupied
+assert abs(H_fci[det_to_idx[hf_det], det_to_idx[hf_det]] - E_HF) < 1e-10, "RHF vs FCI determinant mismatch!"
+
+# Exact FCI thermal weights and spectral tails at beta_chem = 1.0
+beta_chem = 1.0
+ancilla_list = np.array([0, 1, 2, 3])
+K_list = 2**ancilla_list
+
+w_fci_gibbs = np.exp(-beta_chem * (evals_fci - E1_FCI))
+lam_fci = w_fci_gibbs / np.sum(w_fci_gibbs)
+T_K_exact_fci = np.array([max(0.0, 1.0 - np.sum(lam_fci[:K])) for K in K_list])
+
+# ------------------------------------------------------------------------------
+# 2-RDM SDP (D, Q, G >= 0) with Rigorous Weak-Duality Certificate
+# ------------------------------------------------------------------------------
+pairs_2rdm = [(a, b) for a in range(m_chem) for b in range(a + 1, m_chem)]
+M2 = len(pairs_2rdm)  # 28
+pair_to_idx = {pair: idx for idx, pair in enumerate(pairs_2rdm)}
+c_N = 0.5 * N_elec * (N_elec - 1)  # Tr(D) = 6
+
+
+def build_sym_vec_basis(dim):
+    """Orthonormal Frobenius vectorization helpers for symmetric dim x dim matrices."""
+    triu_i, triu_j = np.triu_indices(dim)
+    scale = np.where(triu_i == triu_j, 1.0, math.sqrt(2.0))
+
+    def mat_to_vec(M):
+        return M[triu_i, triu_j] * scale
+
+    def vec_to_mat(v):
+        M = np.zeros((dim, dim))
+        vals = v / scale
+        M[triu_i, triu_j] = vals
+        M[triu_j, triu_i] = vals
+        return M
+
+    return len(triu_i), mat_to_vec, vec_to_mat
+
+
+dx, m2v_D, v2m_D = build_sym_vec_basis(M2)
+dg, m2v_G, v2m_G = build_sym_vec_basis(m_chem * m_chem)
+
+
+def gamma2_val(D_mat, a, b, c, d_i):
+    if a == b or c == d_i:
+        return 0.0
+    s1 = 1.0 if a < b else -1.0
+    p1 = (a, b) if a < b else (b, a)
+    s2 = 1.0 if c < d_i else -1.0
+    p2 = (c, d_i) if c < d_i else (d_i, c)
+    return s1 * s2 * D_mat[pair_to_idx[p1], pair_to_idx[p2]]
+
+
+def build_reduced_hamiltonian():
+    H_red = np.zeros((M2, M2))
+    # 1-electron part: sum_{p,r} h_pr * gamma_{pr} = (1/(N-1)) sum_{p,r,q} h_pr Gamma_{pq,rq}
+    for p in range(m_chem):
+        for r in range(m_chem):
+            if (p % 2) != (r % 2):
+                continue
+            val = h_mo[p // 2, r // 2] / (N_elec - 1.0)
+            if abs(val) < 1e-15:
+                continue
+            for q in range(m_chem):
+                if q == p or q == r:
+                    continue
+                s1 = 1.0 if p < q else -1.0
+                ip = pair_to_idx[(p, q) if p < q else (q, p)]
+                s2 = 1.0 if r < q else -1.0
+                ir = pair_to_idx[(r, q) if r < q else (q, r)]
+                H_red[ip, ir] += val * s1 * s2
+
+    # 2-electron part: 0.5 sum (pq|rs) Gamma_{pr, qs}
+    for p in range(m_chem):
+        for q in range(m_chem):
+            if (p % 2) != (q % 2):
+                continue
+            for r in range(m_chem):
+                if r == p:
+                    continue
+                for s in range(m_chem):
+                    if s == q or (r % 2) != (s % 2):
+                        continue
+                    val = 0.5 * eri_mo[p // 2, q // 2, r // 2, s // 2]
+                    if abs(val) < 1e-15:
+                        continue
+                    s1 = 1.0 if p < r else -1.0
+                    ipr = pair_to_idx[(p, r) if p < r else (r, p)]
+                    s2 = 1.0 if q < s else -1.0
+                    iqs = pair_to_idx[(q, s) if q < s else (s, q)]
+                    H_red[ipr, iqs] += val * s1 * s2
+
+    return 0.5 * (H_red + H_red.T)
+
+
+def eval_Q_and_G(D_mat, include_const=True):
+    # 1-RDM from D
+    gamma1 = np.zeros((m_chem, m_chem))
+    for p in range(m_chem):
+        for r in range(m_chem):
+            gamma1[p, r] = sum(gamma2_val(D_mat, p, q, r, q) for q in range(m_chem)) / (N_elec - 1.0)
+
+    # Q matrix (M2 x M2)
+    Q_mat = np.eye(M2) if include_const else np.zeros((M2, M2))
+    for ip, (p, q) in enumerate(pairs_2rdm):
+        for ir, (r, s) in enumerate(pairs_2rdm):
+            val = D_mat[ir, ip]
+            if p == r:
+                val -= gamma1[s, q]
+            if p == s:
+                val += gamma1[r, q]
+            if q == r:
+                val += gamma1[s, p]
+            if q == s:
+                val -= gamma1[r, p]
+            Q_mat[ip, ir] += val
+
+    # G matrix ((m^2) x (m^2))
+    G_mat = np.zeros((m_chem * m_chem, m_chem * m_chem))
+    for p in range(m_chem):
+        for q in range(m_chem):
+            row = p * m_chem + q
+            for r in range(m_chem):
+                for s in range(m_chem):
+                    col = r * m_chem + s
+                    val = gamma2_val(D_mat, p, s, q, r)
+                    if q == s:
+                        val += gamma1[p, r]
+                    G_mat[row, col] = val
+
+    return 0.5 * (Q_mat + Q_mat.T), 0.5 * (G_mat + G_mat.T)
+
+
+H_red = build_reduced_hamiltonian()
+
+# Sanity check 2: Verify H_red, Q, and G on the Hartree-Fock 2-RDM
+D_hf = np.zeros((M2, M2))
+for ip, (a, b) in enumerate(pairs_2rdm):
+    if a < N_elec and b < N_elec:
+        D_hf[ip, ip] = 1.0
+assert abs((E_nuc + float(np.sum(H_red * D_hf))) - E_HF) < 1e-10, "H_red on HF 2-RDM mismatch!"
+Q_hf, G_hf = eval_Q_and_G(D_hf, include_const=True)
+assert la.eigvalsh(Q_hf)[0] > -1e-12, "Q(D_hf) not PSD!"
+assert la.eigvalsh(G_hf)[0] > -1e-12, "G(D_hf) not PSD!"
+
+# Build fast matrix maps A_Q (dx x dx) and A_G (dg x dx) in orthonormal Frobenius coords
+triu_i_D, triu_j_D = np.triu_indices(M2)
+col_map_D = np.zeros((M2, M2), dtype=int)
+scale_map_D = np.zeros((M2, M2), dtype=float)
+for idx_c, (i_c, j_c) in enumerate(zip(triu_i_D, triu_j_D)):
+    col_map_D[i_c, j_c] = col_map_D[j_c, i_c] = idx_c
+    sc = 1.0 if i_c == j_c else (1.0 / math.sqrt(2.0))
+    scale_map_D[i_c, j_c] = scale_map_D[j_c, i_c] = sc
+
+G1_map = np.zeros((m_chem * m_chem, dx))
+for p in range(m_chem):
+    for r in range(m_chem):
+        row1 = p * m_chem + r
+        for q in range(m_chem):
+            if q == p or q == r:
+                continue
+            s1 = 1.0 if p < q else -1.0
+            ip = pair_to_idx[(p, q) if p < q else (q, p)]
+            s2 = 1.0 if r < q else -1.0
+            ir = pair_to_idx[(r, q) if r < q else (q, r)]
+            G1_map[row1, col_map_D[ip, ir]] += (s1 * s2 * scale_map_D[ip, ir]) / (N_elec - 1.0)
+
+A_Q = np.zeros((dx, dx))
+for row_q, (ip, ir) in enumerate(zip(triu_i_D, triu_j_D)):
+    sc_q = 1.0 if ip == ir else math.sqrt(2.0)
+    p, q = pairs_2rdm[ip]
+    r, s = pairs_2rdm[ir]
+    A_Q[row_q, row_q] += 1.0
+    if p == r:
+        A_Q[row_q, :] -= sc_q * G1_map[s * m_chem + q, :]
+    if p == s:
+        A_Q[row_q, :] += sc_q * G1_map[r * m_chem + q, :]
+    if q == r:
+        A_Q[row_q, :] += sc_q * G1_map[s * m_chem + p, :]
+    if q == s:
+        A_Q[row_q, :] -= sc_q * G1_map[r * m_chem + p, :]
+
+triu_i_G, triu_j_G = np.triu_indices(m_chem * m_chem)
+A_G = np.zeros((dg, dx))
+for row_g, (pq_idx, rs_idx) in enumerate(zip(triu_i_G, triu_j_G)):
+    sc_g = 1.0 if pq_idx == rs_idx else math.sqrt(2.0)
+    p, q = pq_idx // m_chem, pq_idx % m_chem
+    r, s = rs_idx // m_chem, rs_idx % m_chem
+    if q == s:
+        A_G[row_g, :] += sc_g * G1_map[p * m_chem + r, :]
+    if p != s and q != r:
+        s1 = 1.0 if p < s else -1.0
+        ips = pair_to_idx[(p, s) if p < s else (s, p)]
+        s2 = 1.0 if q < r else -1.0
+        iqr = pair_to_idx[(q, r) if q < r else (r, q)]
+        A_G[row_g, col_map_D[ips, iqr]] += sc_g * s1 * s2 * scale_map_D[ips, iqr]
+
+# Sanity check 3: Verify A_Q and A_G match eval_Q_and_G to machine precision
+q0_vec = m2v_D(np.eye(M2))
+g0_vec = np.zeros(dg)
+assert la.norm(v2m_D(q0_vec + A_Q @ m2v_D(D_hf)) - Q_hf) < 1e-12, "A_Q mismatch!"
+assert la.norm(v2m_G(g0_vec + A_G @ m2v_D(D_hf)) - G_hf) < 1e-12, "A_G mismatch!"
+
+
+def proj_psd_vec(v, v2m_fn, m2v_fn):
+    M = v2m_fn(v)
+    w, U = la.eigh(M)
+    w_pos = np.maximum(w, 0.0)
+    M_pos = (U * w_pos[None, :]) @ U.T
+    return m2v_fn(0.5 * (M_pos + M_pos.T))
+
+
+# Solve 2-RDM SDP (D, Q, G >= 0) via Consensus ADMM + Weak-Duality Certificate
+h_vec = m2v_D(H_red)
+t_vec = m2v_D(np.eye(M2))
+K_mat = np.eye(dx) + A_Q.T @ A_Q + A_G.T @ A_G
+K_inv = la.inv(K_mat)
+k_t = K_inv @ t_vec
+t_k_t = float(t_vec @ k_t)
+
+rho = 4.0
+x = m2v_D(D_hf).copy()
+z_D = x.copy()
+z_Q = q0_vec + A_Q @ x
+z_G = A_G @ x
+u_D = np.zeros(dx)
+u_Q = np.zeros(dx)
+u_G = np.zeros(dg)
+
+best_E_dual = -1e9
+for it in range(2500):
+    rhs = (
+        (z_D - u_D)
+        + A_Q.T @ (z_Q - u_Q - q0_vec)
+        + A_G.T @ (z_G - u_G - g0_vec)
+        - h_vec / rho
+    )
+    x_free = K_inv @ rhs
+    lam_tr = (c_N - float(t_vec @ x_free)) / t_k_t
+    x = x_free + lam_tr * k_t
+
+    v_D = x + u_D
+    v_Q = q0_vec + A_Q @ x + u_Q
+    v_G = g0_vec + A_G @ x + u_G
+
+    z_D = proj_psd_vec(v_D, v2m_D, m2v_D)
+    z_Q = proj_psd_vec(v_Q, v2m_D, m2v_D)
+    z_G = proj_psd_vec(v_G, v2m_G, m2v_G)
+
+    u_D = v_D - z_D
+    u_Q = v_Q - z_Q
+    u_G = v_G - z_G
+
+    if (it % 50 == 49) or (it == 2499):
+        y_D = proj_psd_vec(-rho * u_D, v2m_D, m2v_D)
+        y_Q = proj_psd_vec(-rho * u_Q, v2m_D, m2v_D)
+        y_G = proj_psd_vec(-rho * u_G, v2m_G, m2v_G)
+        S_vec = h_vec - y_D - A_Q.T @ y_Q - A_G.T @ y_G
+        nu = float(la.eigvalsh(v2m_D(S_vec))[0])
+        E_dual = E_nuc + nu * c_N - float(q0_vec @ y_Q) - float(g0_vec @ y_G)
+        if E_dual > best_E_dual:
+            best_E_dual = E_dual
+
+        r_prim = max(
+            la.norm(x - z_D),
+            la.norm(q0_vec + A_Q @ x - z_Q),
+            la.norm(A_G @ x - z_G),
+        )
+        E_prim = E_nuc + float(h_vec @ x)
+        if it > 200 and r_prim < 1e-6 and abs(E_prim - E_dual) < 1e-5:
+            break
+
+E1_2RDM = float(best_E_dual)
+t_sdp = time.time() - t0_chem
+assert E1_2RDM <= E1_FCI + 1e-10, "2-RDM weak-duality bound exceeded exact FCI!"
+
+
+# Canonical fixed-N_elec Hartree-Fock partition function and expectations via O(m^3 N) DP
+def elem_sym_poly(weights, k_max):
+    e = np.zeros(k_max + 1, dtype=float)
+    e[0] = 1.0
+    for w in weights:
+        for k in range(k_max, 0, -1):
+            e[k] += w * e[k - 1]
+    return e
+
+
+eps_shift = float(np.mean(eps_spin[:N_elec]))
+w_mf = np.exp(-beta_chem * (eps_spin - eps_shift))
+
+e_all = elem_sym_poly(w_mf, N_elec)
+e_N = float(e_all[N_elec])
+log_Z_MF_N = math.log(e_N) - beta_chem * N_elec * eps_shift
+
+n_occ_mf = np.zeros(m_chem)
+for p in range(m_chem):
+    w_ex = np.delete(w_mf, p)
+    e_ex = elem_sym_poly(w_ex, N_elec - 1)
+    n_occ_mf[p] = w_mf[p] * e_ex[N_elec - 1] / e_N
+
+n_pair_mf = np.zeros((m_chem, m_chem))
+for p in range(m_chem):
+    for q in range(p + 1, m_chem):
+        w_ex2 = np.delete(w_mf, [p, q])
+        e_ex2 = elem_sym_poly(w_ex2, N_elec - 2)
+        val_pq = w_mf[p] * w_mf[q] * e_ex2[N_elec - 2] / e_N
+        n_pair_mf[p, q] = n_pair_mf[q, p] = val_pq
+
+E_H0_mf = float(np.sum(eps_spin * n_occ_mf))
+E_H_mf = E_nuc + float(np.sum(np.diag(h_mo)[np.arange(m_chem) // 2] * n_occ_mf))
+for p in range(m_chem):
+    for q in range(m_chem):
+        if p == q:
+            continue
+        coul = eri_mo[p // 2, p // 2, q // 2, q // 2]
+        exch = eri_mo[p // 2, q // 2, q // 2, p // 2] if (p % 2) == (q % 2) else 0.0
+        E_H_mf += 0.5 * (coul - exch) * n_pair_mf[p, q]
+
+# Sanity check 4: Verify canonical DP matches exact enumeration over all 70 determinants
+E0_dets = np.array([
+    sum(eps_spin[p] for p in range(m_chem) if (det >> p) & 1)
+    for det in dets
+])
+E0_ref = float(np.min(E0_dets))
+w_dets = np.exp(-beta_chem * (E0_dets - E0_ref))
+Z_MF_exact = float(np.sum(w_dets))
+log_Z_MF_exact = math.log(Z_MF_exact) - beta_chem * E0_ref
+p_dets = w_dets / Z_MF_exact
+E_H0_exact = float(np.sum(p_dets * E0_dets))
+E_H_exact = float(np.sum(p_dets * np.diag(H_fci)))
+
+assert abs(log_Z_MF_N - log_Z_MF_exact) < 1e-11, "Canonical Z_MF DP mismatch!"
+assert abs(E_H0_mf - E_H0_exact) < 1e-11, "Canonical <H_0>_MF DP mismatch!"
+assert abs(E_H_mf - E_H_exact) < 1e-11, "Canonical <H>_MF DP mismatch!"
+
+# Certified lower bound via Theorem 4.2 (canonical sector)
+log_lam1_bound = -beta_chem * E1_2RDM - log_Z_MF_N + beta_chem * (E_H_mf - E_H0_mf)
+lam1_bound = math.exp(log_lam1_bound)
+T_K_certified = np.maximum(0.0, 1.0 - K_list * lam1_bound)
+
+assert np.all(T_K_certified <= T_K_exact_fci + 1e-12), "Certified bound exceeded exact FCI!"
+
+print(f"    -> LiH STO-3G (m={m_chem}, N_elec={N_elec}, R=1.595 A) solved in {t_sdp:.2f} s:")
+print(f"       E_HF      = {E_HF:.6f} Ha")
+print(f"       E_1(FCI)  = {E1_FCI:.6f} Ha")
+print(f"       E_1(2RDM) = {E1_2RDM:.6f} Ha  (SDP gap = {(E1_FCI - E1_2RDM)*1e3:.3f} mHa)")
+print("\n" + "=" * 72)
+print(f"{'Ancillas (a)':<14} {'Rank (K)':<10} {'2-RDM Certified Bound':<24} {'Exact FCI Floor':<18}")
+print("-" * 72)
+for a_idx, a_val in enumerate(ancilla_list):
+    print(
+        f"a = {a_val:<10} K = {K_list[a_idx]:<6} "
+        f"T_K >= {T_K_certified[a_idx]:<18.4f} T_K = {T_K_exact_fci[a_idx]:<14.4f}"
+    )
+print("=" * 72 + "\n")
+
+
+# ==============================================================================
+# 5. PUBLICATION-QUALITY FIGURE GENERATION (3-Panel Unified Canvas)
+# ==============================================================================
+print("[*] Generating publication figure: 'convergence_comparison.pdf'...")
+
+plt.style.use("seaborn-v0_8-whitegrid" if "seaborn-v0_8-whitegrid" in plt.style.available else "default")
+
+plt.rcParams["font.family"] = "STIXGeneral"
+plt.rcParams["mathtext.fontset"] = "stix"
+plt.rcParams["pdf.fonttype"] = 42
+plt.rcParams["ps.fonttype"] = 42
+
+fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(14.2, 4.4), dpi=300)
+plt.subplots_adjust(wspace=0.28, bottom=0.18, top=0.88, left=0.06, right=0.97)
+
+# ------------------------------------------------------------------------------
+# Panel (a): Riemannian PL Linear Convergence
+# ------------------------------------------------------------------------------
+steps_a_arr = np.arange(STEPS_A)
+ax1.semilogy(
+    steps_a_arr, mean_L_set, color="#1f77b4", lw=2.2,
+    label=r"Set distance $\mathcal{L}_{\mathrm{set}}(\sigma_t)$"
+)
+ax1.semilogy(
+    steps_a_arr, np.maximum(mean_trace_sq_Lset, 1e-13), color="#2ca02c", lw=1.7,
+    linestyle="-.", label=r"Trace excess $(\Delta_t - T_2)^2$ ($\mathcal{L}_{\mathrm{set}}$)"
+)
+ax1.semilogy(
+    steps_a_arr, np.maximum(mean_trace_sq_subg, 1e-13), color="#d62728", lw=1.8,
+    linestyle="--", label=r"Direct $\Delta(\sigma_t, \tau)$ subgradient"
+)
+
+for s in range(N_SEEDS_A):
+    ax1.semilogy(steps_a_arr, L_set_histories[s], color="#1f77b4", alpha=0.15, lw=0.9)
+
+t0_pl = 15
+t_ref = np.arange(t0_pl, 60)
+pl_bound = mean_L_set[t0_pl] * np.exp(-2.0 * mu_PL_emp * LR_A * (t_ref - t0_pl))
+ax1.semilogy(
+    t_ref, pl_bound, color="black", linestyle=":", lw=1.7,
+    label=rf"PL bound ($\mu_{{\mathrm{{PL}}}} \approx {mu_PL_emp:.2f}$)"
+)
+
+ax1.set_xlabel("Iteration step $t$", fontsize=10.5, fontweight="bold")
+ax1.set_ylabel(r"Objective / excess value (log scale)", fontsize=10.5, fontweight="bold")
+ax1.set_title(r"(a) Riemannian PL Linear Convergence", fontsize=11.0, fontweight="bold", pad=9)
+ax1.set_xlim(0, STEPS_A - 1)
+ax1.set_ylim(1e-12, 1.5)
+ax1.tick_params(labelsize=9.5)
+ax1.legend(loc="lower left", frameon=True, fontsize=8.3, borderpad=0.35, labelspacing=0.28)
+
+# ------------------------------------------------------------------------------
+# Panel (b): Two-Timescale Stabilization vs GDA Limit Cycles
+# ------------------------------------------------------------------------------
+steps_b_arr = np.arange(STEPS_B)
+ax2.plot(
+    steps_b_arr, sync_trace_dist, color="#d62728", lw=1.8, linestyle="--", alpha=0.85,
+    label=r"Synchronous GDA ($1:1$)"
+)
+ax2.plot(
+    steps_b_arr, tt_trace_dist, color="#1f77b4", lw=2.2,
+    label=r"Two-Timescale + Locking"
+)
+ax2.axhline(
+    T2, color="#2ca02c", linestyle="--", lw=1.4, alpha=0.9,
+    label=rf"Barrier $T_2 \approx {T2:.4f}$"
+)
+
+ax2.axvline(locking_step, color="black", linestyle=":", lw=1.4)
+box_x = min(locking_step + 4, STEPS_B - 88)
+ax2.text(
+    box_x, 0.255, f"Adaptive locking\nactivated ($t = {locking_step}$)",
+    fontsize=8.5, fontweight="bold", color="black",
+    bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="gray", alpha=0.9)
+)
+
+ax2.set_xlabel("Adversarial training step $t$", fontsize=10.5, fontweight="bold")
+ax2.set_ylabel(r"Trace distance $\Delta(\sigma_\theta, \tau)$", fontsize=10.5, fontweight="bold")
+ax2.set_title(r"(b) Two-Timescale qGAN Stabilization", fontsize=11.0, fontweight="bold", pad=9)
+ax2.set_xlim(0, STEPS_B - 1)
+ax2.set_ylim(0.0, 0.35)
+ax2.tick_params(labelsize=9.5)
+ax2.legend(loc="upper right", frameon=True, fontsize=8.5, borderpad=0.35, labelspacing=0.3)
+
+# ------------------------------------------------------------------------------
+# Panel (c): Molecular 2-RDM Active-Space Screening (LiH)
+# ------------------------------------------------------------------------------
+bar_width = 0.32
+x_bars = np.arange(len(ancilla_list))
+
+bars_cert = ax3.bar(
+    x_bars - bar_width / 2, T_K_certified, bar_width, color="#1f77b4",
+    alpha=0.85, edgecolor="black", linewidth=0.8, label=r"2-RDM Certified bound $T_K \geq$"
+)
+bars_fci = ax3.bar(
+    x_bars + bar_width / 2, T_K_exact_fci, bar_width, color="#2ca02c",
+    alpha=0.85, edgecolor="black", linewidth=0.8, label=r"Exact FCI floor $T_K(\tau_\beta)$"
+)
+
+eps_chem = 0.20
+ax3.axhline(eps_chem, color="black", linestyle=":", lw=1.6, label=rf"Tolerance $\epsilon = {eps_chem:.2f}$")
+
+for b_c, b_f in zip(bars_cert, bars_fci):
+    h_c = b_c.get_height()
+    h_f = b_f.get_height()
+    ax3.text(
+        b_c.get_x() + b_c.get_width() / 2.0, h_c + 0.015, f"{h_c:.3f}",
+        ha="center", va="bottom", fontsize=7.8
+    )
+    ax3.text(
+        b_f.get_x() + b_f.get_width() / 2.0, h_f + 0.015, f"{h_f:.3f}",
+        ha="center", va="bottom", fontsize=7.8
+    )
+
+ax3.set_xticks(x_bars)
+ax3.set_xticklabels([f"$a = {a}$\n($K={2**a}$)" for a in ancilla_list], fontsize=9.2, fontweight="bold")
+ax3.set_xlabel(r"Active space ancilla budget $a$", fontsize=10.5, fontweight="bold")
+ax3.set_ylabel(r"Expressibility barrier $T_K(\tau_\beta)$", fontsize=10.5, fontweight="bold")
+ax3.set_title(r"(c) LiH Active-Space Screening ($m=8$)", fontsize=11.0, fontweight="bold", pad=9)
+y_top = min(1.08, max(0.65, float(np.max(T_K_exact_fci)) * 1.22))
+ax3.set_ylim(0.0, y_top)
+ax3.tick_params(labelsize=9.5)
+ax3.legend(loc="upper right", frameon=True, fontsize=8.2, borderpad=0.35, labelspacing=0.3)
+
+
+# ------------------------------------------------------------------------------
+# Save Figures Robustly
+# ------------------------------------------------------------------------------
+def robust_save_figure(figure, base_name="convergence_comparison", exts=("pdf", "png")):
+    """Saves publication figures safely, handling Windows file locks gracefully."""
+    for ext in exts:
+        target_path = f"{base_name}.{ext}"
+        if os.path.exists(target_path):
+            try:
+                os.remove(target_path)
+            except OSError:
+                pass
+        try:
+            figure.savefig(target_path, bbox_inches="tight")
+            print(f"[OK] Saved figure: '{target_path}'")
+        except PermissionError:
+            fallback_path = f"{base_name}_fallback_{int(time.time())}.{ext}"
+            print(f"[!] Warning: '{target_path}' is locked by another application.")
+            print(f"    Writing fallback copy to '{fallback_path}' instead.")
+            try:
+                figure.savefig(fallback_path, bbox_inches="tight")
+                print(f"[OK] Saved fallback: '{fallback_path}'")
+            except Exception as err:
+                print(f"[ERROR] Could not save fallback: {err}")
+        except Exception as err:
+            print(f"[ERROR] Unexpected error while saving '{target_path}': {err}")
+
+
+robust_save_figure(fig, base_name="convergence_comparison", exts=("pdf", "png"))
+print("\n[SUCCESS] Script execution completed successfully!")

@@ -1,0 +1,27 @@
+[*] Target Gibbs state initialized: d = 8, k = 2, T_2 = 0.025308
+[*] Simulating Panel (a): Riemannian gradient flows & PL linear convergence...
+    -> Empirical Riemannian PL modulus inside attraction tube: mu_PL >= 1.8164
+    -> Final mean L_set = 1.926e-12, direct Delta subgradient (Delta-T2)^2 = 6.293e-04
+[*] Simulating Panel (b): Genuine qGAN minimax dynamics & adaptive locking...
+    -> Synchronous GDA range (t>=50): [0.4114, 0.5927]
+    -> Adaptive locking triggered dynamically at t = 96, final Delta = 0.025308 (T_2 = 0.025308)
+[*] Computing Panel (c): First-principles LiH (STO-3G, m=8, N_elec=4) 2-RDM SDP...
+    -> LiH STO-3G (m=8, N_elec=4, R=1.595 A) solved in 17.01 s:
+       E_HF      = -7.862024 Ha
+       E_1(FCI)  = -7.881242 Ha
+       E_1(2RDM) = -7.881466 Ha  (SDP gap = 0.224 mHa)
+
+========================================================================
+Ancillas (a)   Rank (K)   2-RDM Certified Bound    Exact FCI Floor   
+------------------------------------------------------------------------
+a = 0          K = 1      T_K >= 0.9200             T_K = 0.9230        
+a = 1          K = 2      T_K >= 0.8400             T_K = 0.8543        
+a = 2          K = 4      T_K >= 0.6800             T_K = 0.7169        
+a = 3          K = 8      T_K >= 0.3601             T_K = 0.4943        
+========================================================================
+
+[*] Generating publication figure: 'convergence_comparison.pdf'...
+[OK] Saved figure: 'convergence_comparison.pdf'
+[OK] Saved figure: 'convergence_comparison.png'
+
+[SUCCESS] Script execution completed successfully!
