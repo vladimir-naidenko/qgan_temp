@@ -249,17 +249,17 @@ D_sync = D0_b.copy()
 sync_trace_dist = np.zeros(STEPS_B)
 
 alpha_D_sync = 0.32
-alpha_G_sync = 0.32
+alpha_G_sync = 0.16
 
 for t in range(STEPS_B):
     sigma_s = Y_sync @ Y_sync.conj().T
     sigma_s = 0.5 * (sigma_s + sigma_s.conj().T) / np.real(np.trace(sigma_s))
     sync_trace_dist[t] = get_trace_distance(sigma_s, tau)
 
-    # Alternating 1:1 minimax update (symplectic / norm-preserving cycle):
+    # Alternating synchronous-timescale minimax update using exact gradient -2*(D - Tr(D sigma) I) Y
     D_sync = project_effect(D_sync + alpha_D_sync * (tau - sigma_s))
     tr_Ds = float(np.real(np.trace(D_sync @ sigma_s)))
-    grad_Y_s = -(D_sync - tr_Ds * np.eye(d, dtype=complex)) @ Y_sync
+    grad_Y_s = -2.0 * (D_sync - tr_Ds * np.eye(d, dtype=complex)) @ Y_sync
     Y_sync = Y_sync - alpha_G_sync * grad_Y_s
     Y_sync /= la.norm(Y_sync, "fro")
 
@@ -287,6 +287,8 @@ locking_step = None
 sigma_locked = None
 lock_diagnostics = {}
 J_lock_hist = []
+t_enter_pl = None
+t_enter_quad = None
 
 for t in range(STEPS_B):
     if not locked:
@@ -314,6 +316,11 @@ for t in range(STEPS_B):
                 "leakage": leakage, "disc_on_P2": disc_on_P2,
                 "L_set": l_init, "J_lock": j_init
             }
+            dist_c_init = float(la.norm(sigma_locked - sigma_center, "fro"))
+            lock_diagnostics = {
+                "leakage": leakage, "disc_on_P2": disc_on_P2,
+                "L_set": l_init, "J_lock": j_init, "dist_center": dist_c_init
+            }
             continue
 
         # Slow timescale: exact real Euclidean gradient grad_Y Phi = -2*(D - Tr(D sigma) I) Y
@@ -328,6 +335,10 @@ for t in range(STEPS_B):
         j_cur = l_cur + mu_ent * float(la.norm(R_excess, "fro") ** 2)
         assert j_cur <= J_lock_hist[-1] + 1e-13, "J_lock failed to decrease monotonically in Stage 2!"
         J_lock_hist.append(j_cur)
+        if t_enter_pl is None and l_cur < (delta_0 ** 2):
+            t_enter_pl = t
+        if t_enter_quad is None and float(la.norm(sigma_locked - sigma_center, "fro")) < (T2 / (2.0 * k_rank)):
+            t_enter_quad = t
 
         grad_amb_l = 2.0 * (sigma_locked - sigma_opt_l) + 2.0 * mu_ent * (P2 @ R_excess @ P2)
         grad_riem_l = project_tangent_Mk(sigma_locked, grad_amb_l)
@@ -342,8 +353,10 @@ print(f"    -> Stage 1 theory check: eta_D={eta_D_smooth}, rho_in={rho_in:.4f}, 
 print(f"    -> Synchronous GDA range (t>=50): [{np.min(sync_trace_dist[50:]):.4f}, {np.max(sync_trace_dist[50:]):.4f}]")
 print(
     f"    -> Adaptive locking at t = {locking_step}: leakage = {lock_diagnostics['leakage']:.6f}, "
-    f"||P_2 D P_2||_F = {lock_diagnostics['disc_on_P2']:.5f}, J_lock = {lock_diagnostics['J_lock']:.6f}"
+    f"||P_2 D P_2||_F = {lock_diagnostics['disc_on_P2']:.5f}, J_lock = {lock_diagnostics['J_lock']:.6f}, "
+    f"||sigma - sigma_center||_F = {lock_diagnostics['dist_center']:.6f}"
 )
+print(f"    -> Stage 2 entered PL tube at t = {t_enter_pl}, local quad ball (< T2/(2k)={T2/(2*k_rank):.5f}) at t = {t_enter_quad}")
 print(f"    -> Final Stage 2 Delta = {tt_trace_dist[-1]:.6f} (T_2 = {T2:.6f}), ||sigma - sigma_center||_F = {la.norm(sigma_locked - sigma_center, 'fro'):.2e}")
 
 
@@ -1053,10 +1066,23 @@ T_K_certified = np.maximum(0.0, 1.0 - K_list * lam1_bound)
 
 assert np.all(T_K_certified <= T_K_exact_fci + 1e-12), "Certified bound exceeded exact FCI!"
 
+np.savez(
+    "lih_2rdm_certificate.npz",
+    E_nuc=E_nuc, h_mo=h_mo, eri_mo=eri_mo, eps_mo=eps_mo,
+    H_red=H_red, A_Q=A_Q, A_G=A_G, q0_vec=q0_vec, g0_vec=g0_vec,
+    Y_D_cert=Y_D_cert, Y_Q_cert=Y_Q_cert, Y_G_cert=Y_G_cert, R_dual_mat=R_dual_mat,
+    delta_D=delta_D, delta_Q=delta_Q, delta_G=delta_G,
+    delta_asm=delta_asm, delta_eig=delta_eig, delta_rem=delta_rem, delta_tr=delta_tr,
+    nu_cert=nu_cert, E_dual=E1_2RDM, E1_FCI=E1_FCI, E_HF=E_HF,
+    r_prim=r_prim_final, E_prim=E_prim_final,
+    T_K_certified=T_K_certified, T_K_exact_fci=T_K_exact_fci,
+)
+print("[OK] Saved 2-RDM certificate archive: 'lih_2rdm_certificate.npz'")
+
 print(f"    -> LiH STO-3G (m={m_chem}, N_elec={N_elec}, R=1.595 A) solved in {t_sdp:.2f} s:")
 print(f"       E_HF      = {E_HF:.6f} Ha")
 print(f"       E_1(FCI)  = {E1_FCI:.6f} Ha")
-print(f"       E_1(2RDM) = {E1_2RDM:.6f} Ha  (SDP gap = {(E1_FCI - E1_2RDM)*1e3:.3f} mHa)")
+print(f"       E_1(2RDM) = {E1_2RDM:.6f} Ha  (upper bound E_FCI - E_dual = {(E1_FCI - E1_2RDM)*1e3:.3f} mHa)")
 print("\n" + "=" * 72)
 print(f"{'Ancillas (a)':<14} {'Rank (K)':<10} {'2-RDM Certified Bound':<24} {'Exact FCI Floor':<18}")
 print("-" * 72)
@@ -1066,7 +1092,7 @@ for a_idx, a_val in enumerate(ancilla_list):
         f"T_K >= {T_K_certified[a_idx]:<18.4f} T_K = {T_K_exact_fci[a_idx]:<14.4f}"
     )
 print("=" * 72 + "\n")
-print(f"       ADMM r_prim = {r_prim_final:.2e}, primal-dual gap = {abs(E_prim_final - E1_2RDM):.2e} Ha")
+print(f"       ADMM r_prim = {r_prim_final:.2e}, primal-dual obj diff = {abs(E_prim_final - E1_2RDM):.2e} Ha")
 print(f"       IEEE-754 margins: delta_(D,Q,G)=({delta_D:.1e},{delta_Q:.1e},{delta_G:.1e}), delta_rem={delta_rem:.1e}, delta_tr={delta_tr:.1e}")
 
 
