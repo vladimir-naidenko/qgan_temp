@@ -229,7 +229,7 @@ print(f"    -> Final mean L_set = {mean_L_set[-1]:.3e}, direct Delta subgradient
 
 
 # ==============================================================================
-# 3. PANEL (b): GENUINE qGAN DYNAMICS (SYNCHRONOUS GDA vs TWO-TIMESCALE + LOCKING)
+# 3. PANEL (b): GENUINE qGAN DYNAMICS (ALTERNATING GDA vs TWO-TIMESCALE + LOCKING)
 # ==============================================================================
 print("[*] Simulating Panel (b): Genuine qGAN minimax dynamics & adaptive locking...")
 
@@ -243,7 +243,7 @@ Y0_b = V2 @ M_lead + V_tail @ M_leak
 Y0_b /= la.norm(Y0_b, "fro")
 D0_b = 0.5 * np.eye(d, dtype=complex)
 
-# 3.1. Synchronous GDA (1:1 alternating updates) -> Persistent boundary limit cycles
+# 3.1. Alternating GDA (1 D-step : 1 G-step, alpha_D=0.32, alpha_G=0.16) -> Persistent oscillations
 Y_sync = Y0_b.copy()
 D_sync = D0_b.copy()
 sync_trace_dist = np.zeros(STEPS_B)
@@ -273,13 +273,14 @@ alpha_D_fast = 2.0
 eta_D_smooth = 0.05
 rho_in = abs(1.0 - alpha_D_fast * eta_D_smooth) ** n_D_fast  # 0.90^40 ~ 0.0148
 L1_sphere = 2.0
-L_env_sphere = 2.0 + (L1_sphere ** 2) / eta_D_smooth  # 82.0
+alpha_G_slow = 0.003  # uses exact real gradient -2*(D - tr I)Y
+# Exact unit-sphere chord smoothness bound (Remark 3.4): 2 + 12*alpha_G*||g_hat|| + 4/eta_D <= 82.08
+L_env_sphere = max(82.08, 2.0 + 12.0 * (alpha_G_slow * 2.0) + (L1_sphere ** 2) / eta_D_smooth)
 alpha_G_bound = min(
     1.0 / (2.0 * L_env_sphere),
     eta_D_smooth * (1.0 - rho_in ** 2) / (2.0 * (L1_sphere ** 2) * rho_in * math.sqrt(1.0 + rho_in ** 2)),
 )
-alpha_G_slow = 0.003  # uses exact real gradient -2*(D - tr I)Y; satisfies alpha_G_slow <= alpha_G_bound!
-assert alpha_G_slow <= alpha_G_bound, f"Step {alpha_G_slow} exceeds Theorem 3.2 bound {alpha_G_bound:.6f}"
+assert alpha_G_slow <= alpha_G_bound, f"Step {alpha_G_slow} exceeds Theorem 3.3 bound {alpha_G_bound:.6f}"
 mu_ent = 1.0
 
 locked = False
@@ -312,10 +313,6 @@ for t in range(STEPS_B):
             c_init = float(la.norm(P2 @ (sigma_locked - tau) @ P2 - (T2 / k_rank) * P2, "fro") ** 2)
             j_init = l_init + mu_ent * c_init
             J_lock_hist.append(j_init)
-            lock_diagnostics = {
-                "leakage": leakage, "disc_on_P2": disc_on_P2,
-                "L_set": l_init, "J_lock": j_init
-            }
             dist_c_init = float(la.norm(sigma_locked - sigma_center, "fro"))
             lock_diagnostics = {
                 "leakage": leakage, "disc_on_P2": disc_on_P2,
@@ -348,9 +345,9 @@ if locking_step is None:
     locking_step = STEPS_B - 1
 err_center = float(la.norm(sigma_locked - sigma_center, "fro"))
 assert err_center < 1e-4, f"Stage 2 err={err_center:.2e} at lock={locking_step}"
+print(f"    -> Stage 1 theory check: eta_D={eta_D_smooth}, rho_in={rho_in:.4f}, L_env={L_env_sphere:.2f}, alpha_G={alpha_G_slow} <= bound={alpha_G_bound:.6f}")
+print(f"    -> Alternating GDA (0.32, 0.16) range (t>=50): [{np.min(sync_trace_dist[50:]):.4f}, {np.max(sync_trace_dist[50:]):.4f}]")
 
-print(f"    -> Stage 1 theory check: eta_D={eta_D_smooth}, rho_in={rho_in:.4f}, L_env={L_env_sphere:.1f}, alpha_G={alpha_G_slow} <= bound={alpha_G_bound:.6f}")
-print(f"    -> Synchronous GDA range (t>=50): [{np.min(sync_trace_dist[50:]):.4f}, {np.max(sync_trace_dist[50:]):.4f}]")
 print(
     f"    -> Adaptive locking at t = {locking_step}: leakage = {lock_diagnostics['leakage']:.6f}, "
     f"||P_2 D P_2||_F = {lock_diagnostics['disc_on_P2']:.5f}, J_lock = {lock_diagnostics['J_lock']:.6f}, "
