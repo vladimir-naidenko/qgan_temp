@@ -8,10 +8,10 @@ Standalone publication figure generator for Paper #3:
 Generates:
  - 'convergence_comparison.pdf' and '.png'
 Panels:
- (a) Genuine Riemannian gradient flow on M_k for L_set vs. direct non-smooth
+ (a) Retracted Riemannian gradient descent on M_k for L_set vs. direct non-smooth
      trace-distance subgradient flow on the 3-qubit Heisenberg benchmark (d=8, k=2)
  (b) Genuine minimax dynamics: Two-Timescale qGAN + Adaptive Locking vs.
-     synchronous (1:1) GDA limit cycles
+     alternating GDA (1 D-step : 1 G-step, alpha_D=0.32, alpha_G=0.16) oscillations
  (c) First-principles STO-3G quantum chemistry screening for sigma-active LiH
      (N_orb=4, m=8 spin-orbitals, N_elec=4): 2-RDM SDP (D, Q, G >= 0) with
      weak-duality certification + canonical O(m^3 N) Hartree-Fock DP vs. exact FCI
@@ -1154,7 +1154,7 @@ ax1.legend(loc="lower left", frameon=True, fontsize=8.3, borderpad=0.35, labelsp
 steps_b_arr = np.arange(STEPS_B)
 ax2.plot(
     steps_b_arr, sync_trace_dist, color="#d62728", lw=1.8, linestyle="--", alpha=0.85,
-    label=r"Synchronous GDA ($1:1$)"
+    label=r"Alternating GDA ($0.32, 0.16$)"
 )
 ax2.plot(
     steps_b_arr, tt_trace_dist, color="#1f77b4", lw=2.2,
