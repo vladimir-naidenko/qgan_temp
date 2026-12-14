@@ -179,6 +179,7 @@ trace_sq_Lset_histories = np.zeros((N_SEEDS_A, STEPS_A))
 trace_sq_subg_histories = np.zeros((N_SEEDS_A, STEPS_A))
 tube_pl_ratios = []
 tube_step_markers = []
+delta_0 = min(0.75 * (evals_tau[k_rank - 1] ** 2), 0.5 * evals_tau[k_rank - 1])
 
 for s in range(N_SEEDS_A):
     rng = np.random.default_rng(3000 + s * 17)
@@ -200,10 +201,8 @@ for s in range(N_SEEDS_A):
         grad_amb = 2.0 * (sigma - sigma_opt)
         grad_riem = project_tangent_Mk(sigma, grad_amb)
 
-        # Measure empirical PL constant inside attraction tube (Theorem 2.1)
-        P_s = top_k_projector(sigma, k_rank)
-        angle_err = la.norm(P_s - P2, 2)
-        if angle_err < 0.5 and 1e-10 < loss < 0.05:
+   # Measure empirical PL constant strictly inside Theorem 2.1's invariant tube B_{delta_0}
+        if 1e-10 < loss < (delta_0 ** 2):
             g_norm_sq = float(np.real(np.sum(np.abs(grad_riem) ** 2)))
             tube_pl_ratios.append(g_norm_sq / (2.0 * loss))
             tube_step_markers.append(t)
@@ -264,20 +263,30 @@ for t in range(STEPS_B):
     Y_sync = Y_sync - alpha_G_sync * grad_Y_s
     Y_sync /= la.norm(Y_sync, "fro")
 
-# 3.2. Two-Timescale GDA with Adaptive Subspace Locking
+# 3.2. Warm-started Nested Two-Timescale GDA with Adaptive Subspace Locking
 Y_tt = Y0_b.copy()
 D_tt = D0_b.copy()
 tt_trace_dist = np.zeros(STEPS_B)
 
-n_D_fast = 30
+n_D_fast = 40
 alpha_D_fast = 2.0
-eta_D_smooth = 0.005  # small Moreau smoothing for Lipschitz discriminator response
-alpha_G_slow = 0.006  # effective ratio alpha_G / (n_D * alpha_D) = 1.3e-4 << T_2 / 2
-mu_ent = 0.15
+eta_D_smooth = 0.05
+rho_in = abs(1.0 - alpha_D_fast * eta_D_smooth) ** n_D_fast  # 0.90^40 ~ 0.0148
+L1_sphere = 2.0
+L_env_sphere = 2.0 + (L1_sphere ** 2) / eta_D_smooth  # 82.0
+alpha_G_bound = min(
+    1.0 / (2.0 * L_env_sphere),
+    eta_D_smooth * (1.0 - rho_in ** 2) / (2.0 * (L1_sphere ** 2) * rho_in * math.sqrt(1.0 + rho_in ** 2)),
+)
+alpha_G_slow = 0.003  # uses exact real gradient -2*(D - tr I)Y; satisfies alpha_G_slow <= alpha_G_bound!
+assert alpha_G_slow <= alpha_G_bound, f"Step {alpha_G_slow} exceeds Theorem 3.2 bound {alpha_G_bound:.6f}"
+mu_ent = 1.0
 
 locked = False
 locking_step = None
 sigma_locked = None
+lock_diagnostics = {}
+J_lock_hist = []
 
 for t in range(STEPS_B):
     if not locked:
@@ -285,40 +294,57 @@ for t in range(STEPS_B):
         sigma_t = 0.5 * (sigma_t + sigma_t.conj().T) / np.real(np.trace(sigma_t))
         tt_trace_dist[t] = get_trace_distance(sigma_t, tau)
 
-        # Fast timescale: discriminator converges towards Moreau-regularized Helstrom envelope
+        # Warm-started fast discriminator: D_t^{(0)} = D_{t-1}^{(n_D)}
         for _ in range(n_D_fast):
             grad_D = (tau - sigma_t) - eta_D_smooth * (D_tt - 0.5 * np.eye(d, dtype=complex))
             D_tt = project_effect(D_tt + alpha_D_fast * grad_D)
 
-        # Check adaptive locking condition: leakage enters stability band around O_2(tau)
+        # Check adaptive locking condition (leakage band or discriminator drop on P_2)
         leakage = float(np.real(np.trace((np.eye(d) - P2) @ sigma_t)))
         disc_on_P2 = float(la.norm(P2 @ D_tt @ P2, "fro"))
-        if t >= 15 and leakage <= 1.25 * T2 and (disc_on_P2 < 0.45 or leakage <= 0.6 * T2):
+        if t >= 15 and ((leakage <= 0.6 * T2) or (leakage <= 1.25 * T2 and disc_on_P2 < 0.45)):
             locked = True
             locking_step = t
             sigma_locked = retract_Mk(sigma_t, k_rank)
+            l_init, _ = compute_L_set(sigma_locked)
+            c_init = float(la.norm(P2 @ (sigma_locked - tau) @ P2 - (T2 / k_rank) * P2, "fro") ** 2)
+            j_init = l_init + mu_ent * c_init
+            J_lock_hist.append(j_init)
+            lock_diagnostics = {
+                "leakage": leakage, "disc_on_P2": disc_on_P2,
+                "L_set": l_init, "J_lock": j_init
+            }
             continue
 
-        # Slow timescale: generator step along current fast discriminator
+        # Slow timescale: exact real Euclidean gradient grad_Y Phi = -2*(D - Tr(D sigma) I) Y
         tr_Dt = float(np.real(np.trace(D_tt @ sigma_t)))
-        grad_Y_t = -(D_tt - tr_Dt * np.eye(d, dtype=complex)) @ Y_tt
+        grad_Y_t = -2.0 * (D_tt - tr_Dt * np.eye(d, dtype=complex)) @ Y_tt
         Y_tt = Y_tt - alpha_G_slow * grad_Y_t
         Y_tt /= la.norm(Y_tt, "fro")
     else:
-        # Locked phase: D_locked = I - P_2 suppresses leakage while set-distance +
-        # residual centering contracts monotonically onto sigma_center inside O_2(tau)
         tt_trace_dist[t] = get_trace_distance(sigma_locked, tau)
-        _, sigma_opt_l = compute_L_set(sigma_locked)
+        l_cur, sigma_opt_l = compute_L_set(sigma_locked)
         R_excess = P2 @ (sigma_locked - tau) @ P2 - (T2 / k_rank) * P2
+        j_cur = l_cur + mu_ent * float(la.norm(R_excess, "fro") ** 2)
+        assert j_cur <= J_lock_hist[-1] + 1e-13, "J_lock failed to decrease monotonically in Stage 2!"
+        J_lock_hist.append(j_cur)
+
         grad_amb_l = 2.0 * (sigma_locked - sigma_opt_l) + 2.0 * mu_ent * (P2 @ R_excess @ P2)
         grad_riem_l = project_tangent_Mk(sigma_locked, grad_amb_l)
         sigma_locked = retract_Mk(sigma_locked - 0.12 * grad_riem_l, k_rank)
 
 if locking_step is None:
     locking_step = STEPS_B - 1
+err_center = float(la.norm(sigma_locked - sigma_center, "fro"))
+assert err_center < 1e-4, f"Stage 2 err={err_center:.2e} at lock={locking_step}"
 
+print(f"    -> Stage 1 theory check: eta_D={eta_D_smooth}, rho_in={rho_in:.4f}, L_env={L_env_sphere:.1f}, alpha_G={alpha_G_slow} <= bound={alpha_G_bound:.6f}")
 print(f"    -> Synchronous GDA range (t>=50): [{np.min(sync_trace_dist[50:]):.4f}, {np.max(sync_trace_dist[50:]):.4f}]")
-print(f"    -> Adaptive locking triggered dynamically at t = {locking_step}, final Delta = {tt_trace_dist[-1]:.6f} (T_2 = {T2:.6f})")
+print(
+    f"    -> Adaptive locking at t = {locking_step}: leakage = {lock_diagnostics['leakage']:.6f}, "
+    f"||P_2 D P_2||_F = {lock_diagnostics['disc_on_P2']:.5f}, J_lock = {lock_diagnostics['J_lock']:.6f}"
+)
+print(f"    -> Final Stage 2 Delta = {tt_trace_dist[-1]:.6f} (T_2 = {T2:.6f}), ||sigma - sigma_center||_F = {la.norm(sigma_locked - sigma_center, 'fro'):.2e}")
 
 
 # ==============================================================================
@@ -840,7 +866,7 @@ def proj_psd_vec(v, v2m_fn, m2v_fn):
     return m2v_fn(0.5 * (M_pos + M_pos.T))
 
 
-# Solve 2-RDM SDP (D, Q, G >= 0) via Consensus ADMM + Weak-Duality Certificate
+# Solve 2-RDM SDP (D, Q, G >= 0) via Consensus ADMM and construct a full IEEE-754 certificate
 h_vec = m2v_D(H_red)
 t_vec = m2v_D(np.eye(M2))
 K_mat = np.eye(dx) + A_Q.T @ A_Q + A_G.T @ A_G
@@ -848,7 +874,8 @@ K_inv = la.inv(K_mat)
 k_t = K_inv @ t_vec
 t_k_t = float(t_vec @ k_t)
 
-rho = 4.0
+rho = 6.0
+alpha_relax = 1.6
 x = m2v_D(D_hf).copy()
 z_D = x.copy()
 z_Q = q0_vec + A_Q @ x
@@ -857,8 +884,12 @@ u_D = np.zeros(dx)
 u_Q = np.zeros(dx)
 u_G = np.zeros(dg)
 
-best_E_dual = -1e9
-for it in range(2500):
+eps_mach = float(np.finfo(float).eps)
+converged_admm = False
+best_dual_state = None
+best_E_dual_raw = -1e9
+
+for it in range(4000):
     rhs = (
         (z_D - u_D)
         + A_Q.T @ (z_Q - u_Q - q0_vec)
@@ -869,9 +900,13 @@ for it in range(2500):
     lam_tr = (c_N - float(t_vec @ x_free)) / t_k_t
     x = x_free + lam_tr * k_t
 
-    v_D = x + u_D
-    v_Q = q0_vec + A_Q @ x + u_Q
-    v_G = g0_vec + A_G @ x + u_G
+    x_rel = alpha_relax * x + (1.0 - alpha_relax) * z_D
+    q_rel = alpha_relax * (q0_vec + A_Q @ x) + (1.0 - alpha_relax) * z_Q
+    g_rel = alpha_relax * (g0_vec + A_G @ x) + (1.0 - alpha_relax) * z_G
+
+    v_D = x_rel + u_D
+    v_Q = q_rel + u_Q
+    v_G = g_rel + u_G
 
     z_D = proj_psd_vec(v_D, v2m_D, m2v_D)
     z_Q = proj_psd_vec(v_Q, v2m_D, m2v_D)
@@ -881,27 +916,75 @@ for it in range(2500):
     u_Q = v_Q - z_Q
     u_G = v_G - z_G
 
-    if (it % 50 == 49) or (it == 2499):
-        y_D = proj_psd_vec(-rho * u_D, v2m_D, m2v_D)
-        y_Q = proj_psd_vec(-rho * u_Q, v2m_D, m2v_D)
-        y_G = proj_psd_vec(-rho * u_G, v2m_G, m2v_G)
-        S_vec = h_vec - y_D - A_Q.T @ y_Q - A_G.T @ y_G
-        nu = float(la.eigvalsh(v2m_D(S_vec))[0])
-        E_dual = E_nuc + nu * c_N - float(q0_vec @ y_Q) - float(g0_vec @ y_G)
-        if E_dual > best_E_dual:
-            best_E_dual = E_dual
+    if (it % 50 == 49) or (it == 3999):
+        y_D_tmp = proj_psd_vec(-rho * u_D, v2m_D, m2v_D)
+        y_Q_tmp = proj_psd_vec(-rho * u_Q, v2m_D, m2v_D)
+        y_G_tmp = proj_psd_vec(-rho * u_G, v2m_G, m2v_G)
+        S_vec_tmp = h_vec - y_D_tmp - A_Q.T @ y_Q_tmp - A_G.T @ y_G_tmp
+        nu_tmp = float(la.eigvalsh(v2m_D(S_vec_tmp))[0])
+        E_dual_tmp = E_nuc + nu_tmp * c_N - float(q0_vec @ y_Q_tmp) - float(g0_vec @ y_G_tmp)
 
         r_prim = max(
-            la.norm(x - z_D),
-            la.norm(q0_vec + A_Q @ x - z_Q),
-            la.norm(A_G @ x - z_G),
+            float(la.norm(x - z_D)),
+            float(la.norm(q0_vec + A_Q @ x - z_Q)),
+            float(la.norm(A_G @ x - z_G)),
         )
         E_prim = E_nuc + float(h_vec @ x)
-        if it > 200 and r_prim < 1e-6 and abs(E_prim - E_dual) < 1e-5:
+
+        if best_dual_state is None or best_dual_state[3] >= 5e-5 or (r_prim < 5e-5 and E_dual_tmp > best_E_dual_raw):
+            best_E_dual_raw = E_dual_tmp
+            best_dual_state = (u_D.copy(), u_Q.copy(), u_G.copy(), r_prim, E_prim)
+
+        if it > 200 and r_prim < 1e-5 and abs(E_prim - E_dual_tmp) < 2e-5:
+            converged_admm = True
+            best_E_dual_raw = E_dual_tmp
+            best_dual_state = (u_D.copy(), u_Q.copy(), u_G.copy(), r_prim, E_prim)
             break
 
-E1_2RDM = float(best_E_dual)
+u_D_best, u_Q_best, u_G_best, r_prim_final, E_prim_final = best_dual_state
+assert converged_admm or (r_prim_final < 5e-5 and abs(E_prim_final - best_E_dual_raw) < 5e-5), (
+    f"ADMM failed to converge: r_prim={r_prim_final:.2e}, gap={abs(E_prim_final - best_E_dual_raw):.2e}"
+)
+
+def cert_psd_shift(vec_raw, v2m_fn, dim_n):
+    M_raw = v2m_fn(vec_raw)
+    w, U = la.eigh(M_raw)
+    M_clip = (U * np.maximum(w, 0.0)[None, :]) @ U.T
+    M_clip = 0.5 * (M_clip + M_clip.T)
+    w_chk = la.eigvalsh(M_clip)
+    delta_X = max(0.0, -float(w_chk[0])) + 20.0 * (dim_n ** 2) * eps_mach * float(la.norm(M_clip, "fro"))
+    Y_cert = M_clip + delta_X * np.eye(dim_n)
+    assert float(la.eigvalsh(Y_cert)[0]) > 0.0, "Certified PSD multiplier failed positivity!"
+    return Y_cert, delta_X
+
+
+Y_D_cert, delta_D = cert_psd_shift(-rho * u_D_best, v2m_D, M2)
+Y_Q_cert, delta_Q = cert_psd_shift(-rho * u_Q_best, v2m_D, M2)
+Y_G_cert, delta_G = cert_psd_shift(-rho * u_G_best, v2m_G, m_chem * m_chem)
+
+y_D_vec = m2v_D(Y_D_cert)
+y_Q_vec = m2v_D(Y_Q_cert)
+y_G_vec = m2v_G(Y_G_cert)
+
+R_dual_vec = h_vec - y_D_vec - A_Q.T @ y_Q_vec - A_G.T @ y_G_vec
+R_dual_mat = 0.5 * (v2m_D(R_dual_vec) + v2m_D(R_dual_vec).T)
+lam_min_raw = float(la.eigvalsh(R_dual_mat)[0])
+
+delta_asm = (
+    2.0 * dx * eps_mach * float(la.norm(A_Q, "fro")) * float(la.norm(Y_Q_cert, "fro"))
+    + 2.0 * dg * eps_mach * float(la.norm(A_G, "fro")) * float(la.norm(Y_G_cert, "fro"))
+    + 10.0 * eps_mach * (float(la.norm(H_red, "fro")) + float(la.norm(Y_D_cert, "fro")) + float(la.norm(R_dual_mat, "fro")))
+)
+delta_eig = 20.0 * (M2 ** 2) * eps_mach * float(la.norm(R_dual_mat, "fro"))
+delta_rem = delta_asm + delta_eig
+nu_cert = lam_min_raw - delta_rem
+
+tr_YQ_raw = float(np.trace(Y_Q_cert))
+delta_tr = 2.0 * M2 * eps_mach * float(np.sum(np.abs(np.diag(Y_Q_cert))))
+
+E1_2RDM = float(E_nuc + nu_cert * c_N - (tr_YQ_raw + delta_tr))
 t_sdp = time.time() - t0_chem
+assert E1_2RDM <= E1_FCI + 1e-12, "IEEE-754 certified dual bound exceeded exact FCI!"
 assert E1_2RDM <= E1_FCI + 1e-10, "2-RDM weak-duality bound exceeded exact FCI!"
 
 
@@ -983,6 +1066,8 @@ for a_idx, a_val in enumerate(ancilla_list):
         f"T_K >= {T_K_certified[a_idx]:<18.4f} T_K = {T_K_exact_fci[a_idx]:<14.4f}"
     )
 print("=" * 72 + "\n")
+print(f"       ADMM r_prim = {r_prim_final:.2e}, primal-dual gap = {abs(E_prim_final - E1_2RDM):.2e} Ha")
+print(f"       IEEE-754 margins: delta_(D,Q,G)=({delta_D:.1e},{delta_Q:.1e},{delta_G:.1e}), delta_rem={delta_rem:.1e}, delta_tr={delta_tr:.1e}")
 
 
 # ==============================================================================
@@ -1019,8 +1104,9 @@ ax1.semilogy(
 
 for s in range(N_SEEDS_A):
     ax1.semilogy(steps_a_arr, L_set_histories[s], color="#1f77b4", alpha=0.15, lw=0.9)
+t0_pl = int(np.argmax(mean_L_set < (delta_0 ** 2)))
+t_ref = np.arange(t0_pl, 60)
 
-t0_pl = 15
 t_ref = np.arange(t0_pl, 60)
 pl_bound = mean_L_set[t0_pl] * np.exp(-2.0 * mu_PL_emp * LR_A * (t_ref - t0_pl))
 ax1.semilogy(
