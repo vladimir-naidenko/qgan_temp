@@ -283,6 +283,13 @@ alpha_G_bound = min(
 assert alpha_G_slow <= alpha_G_bound, f"Step {alpha_G_slow} exceeds Theorem 3.3 bound {alpha_G_bound:.6f}"
 mu_ent = 1.0
 
+lam_k_tau = float(evals_tau[k_rank - 1])
+r_0_stage2 = min(T2 / (2.0 * k_rank), lam_k_tau / (8.0 + mu_ent))
+c_0_stage2 = min(1.0, mu_ent) * (r_0_stage2 ** 2)
+mu_lock_theory = 0.5 * min(mu_ent, 2.0 / 3.0)
+t_enter_c0 = None
+stage2_pl_ratios = []
+
 locked = False
 locking_step = None
 sigma_locked = None
@@ -336,15 +343,23 @@ for t in range(STEPS_B):
             t_enter_pl = t
         if t_enter_quad is None and float(la.norm(sigma_locked - sigma_center, "fro")) < (T2 / (2.0 * k_rank)):
             t_enter_quad = t
+        if t_enter_c0 is None and j_cur < c_0_stage2:
+            t_enter_c0 = t
 
         grad_amb_l = 2.0 * (sigma_locked - sigma_opt_l) + 2.0 * mu_ent * (P2 @ R_excess @ P2)
         grad_riem_l = project_tangent_Mk(sigma_locked, grad_amb_l)
+        if 1e-14 < j_cur < c_0_stage2:
+            g_lock_sq = float(np.real(np.sum(np.abs(grad_riem_l) ** 2)))
+            stage2_pl_ratios.append(g_lock_sq / (2.0 * j_cur))
         sigma_locked = retract_Mk(sigma_locked - 0.12 * grad_riem_l, k_rank)
 
 if locking_step is None:
     locking_step = STEPS_B - 1
 err_center = float(la.norm(sigma_locked - sigma_center, "fro"))
 assert err_center < 1e-4, f"Stage 2 err={err_center:.2e} at lock={locking_step}"
+assert t_enter_c0 is not None, "Stage 2 never entered explicit invariant sublevel U_{c_0}!"
+min_pl_stage2 = float(np.min(stage2_pl_ratios))
+assert min_pl_stage2 >= mu_lock_theory - 1e-12, f"Stage 2 PL {min_pl_stage2:.4f} < {mu_lock_theory:.4f}"
 print(f"    -> Stage 1 theory check: eta_D={eta_D_smooth}, rho_in={rho_in:.4f}, L_env={L_env_sphere:.2f}, alpha_G={alpha_G_slow} <= bound={alpha_G_bound:.6f}")
 print(f"    -> Alternating GDA (0.32, 0.16) range (t>=50): [{np.min(sync_trace_dist[50:]):.4f}, {np.max(sync_trace_dist[50:]):.4f}]")
 
@@ -354,6 +369,10 @@ print(
     f"||sigma - sigma_center||_F = {lock_diagnostics['dist_center']:.6f}"
 )
 print(f"    -> Stage 2 entered PL tube at t = {t_enter_pl}, local quad ball (< T2/(2k)={T2/(2*k_rank):.5f}) at t = {t_enter_quad}")
+print(
+    f"    -> Stage 2 sublevel check: r_0={r_0_stage2:.6f}, c_0={c_0_stage2:.3e}, "
+    f"entered U_{{c_0}} at t = {t_enter_c0}, emp_min_PL = {min_pl_stage2:.4f} >= mu_lock={mu_lock_theory:.4f}"
+)
 print(f"    -> Final Stage 2 Delta = {tt_trace_dist[-1]:.6f} (T_2 = {T2:.6f}), ||sigma - sigma_center||_F = {la.norm(sigma_locked - sigma_center, 'fro'):.2e}")
 
 

@@ -1,4 +1,4 @@
-[*] Target Gibbs state initialized: d = 8, k = 2, T_2 = 0.025308
+﻿[*] Target Gibbs state initialized: d = 8, k = 2, T_2 = 0.025308
 [*] Simulating Panel (a): Riemannian gradient flows & PL linear convergence...
     -> Empirical Riemannian PL modulus inside attraction tube: mu_PL >= 1.9863
     -> Final mean L_set = 1.926e-12, direct Delta subgradient (Delta-T2)^2 = 6.293e-04
@@ -7,10 +7,11 @@
     -> Alternating GDA (0.32, 0.16) range (t>=50): [0.0394, 0.2985]
     -> Adaptive locking at t = 91: leakage = 0.014883, ||P_2 D P_2||_F = 0.61486, J_lock = 0.009555, ||sigma - sigma_center||_F = 0.097182
     -> Stage 2 entered PL tube at t = 95, local quad ball (< T2/(2k)=0.00633) at t = 102
-    -> Final Stage 2 Delta = 0.025308 (T_2 = 0.025308), ||sigma - sigma_center||_F = 9.01e-16
+    -> Stage 2 sublevel check: r_0=0.006327, c_0=4.003e-05, entered U_{c_0} at t = 102, emp_min_PL = 2.0000 >= mu_lock=0.3333
+    -> Final Stage 2 Delta = 0.025308 (T_2 = 0.025308), ||sigma - sigma_center||_F = 5.55e-16
 [*] Computing Panel (c): First-principles LiH (STO-3G, m=8, N_elec=4) 2-RDM SDP...
 [OK] Saved 2-RDM certificate archive: 'lih_2rdm_certificate.npz'
-    -> LiH STO-3G (m=8, N_elec=4, R=1.595 A) solved in 52.35 s:
+    -> LiH STO-3G (m=8, N_elec=4, R=1.595 A) solved in 25.40 s:
        E_HF      = -7.862024 Ha
        E_1(FCI)  = -7.881242 Ha
        E_1(2RDM) = -7.881294 Ha  (upper bound E_FCI - E_dual = 0.053 mHa)
