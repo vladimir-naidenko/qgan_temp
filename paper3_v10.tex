@@ -1,0 +1,682 @@
+\documentclass[11pt,a4paper]{quantumarticle}
+\pdfoutput=1
+
+\interfootnotelinepenalty=10000
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{placeins}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    pdftitle={Dynamical Convergence, Polyak-Lojasiewicz Geometry, and Two-Timescale Equilibria on Non-Diagonal Quantum Low-Rank Sets},
+    pdfauthor={V. G. Naidenko}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\ran}{ran}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\relint}{relint}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\dist}{dist}
+\DeclareMathOperator{\grad}{grad}
+\DeclareMathOperator{\Hess}{Hess}
+
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\normone}[1]{\lVert #1\rVert_1}
+\newcommand{\normop}[1]{\lVert #1\rVert_{\mathrm{op}}}
+\newcommand{\normF}[1]{\lVert #1\rVert_{\mathrm{F}}}
+\newcommand{\States}{\mathsf{S}(\mathcal H)}
+\newcommand{\AllEffects}{\mathfrak E_{\mathrm{all}}}
+\newcommand{\OptSet}{\mathcal O_k(\tau)}
+\newcommand{\Gr}{\operatorname{Gr}}
+\newcommand{\St}{\operatorname{St}}
+\raggedbottom
+\setcounter{dbltopnumber}{2}
+\renewcommand{\dbltopfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\dblfloatpagefraction}{0.85}
+\setlength{\dblfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\dbltextfloatsep}{14pt plus 2pt minus 4pt}
+
+\begin{document}
+
+\title{Dynamical Convergence, Polyak--\L{}ojasiewicz Geometry, and Two-Timescale Equilibria on Non-Diagonal Quantum Low-Rank Sets}
+
+\author{V.~G.~Naidenko}
+\affiliation{Institute of Mathematics, National Academy of Sciences of Belarus, Minsk, Belarus}
+\email{vladimir.naidenko@gmail.com}
+
+\begin{abstract}
+While our companion works established static spectral-tail expressibility limits and characterized the full $(k^2-1)$-dimensional convex geometry of non-diagonal low-rank trace-distance minimizers $\OptSet = \{P_k\tau P_k + R\}$, the dynamical question of how gradient flows and adversarial games behave around this non-diagonal target set has remained open. In this work, we develop a dynamical and algorithmic framework for quantum state synthesis and adversarial learning on non-diagonal low-rank target sets, alongside scalable screening extensions for frustrated 2D lattices and molecular electronic structure.
+
+First, analyzing the optimization landscape of the smooth set-distance objective $\mathcal L_{\mathrm{set}}(\sigma) = \dist_{\mathrm{F}}^2(\sigma, \OptSet)$ on the smooth manifold $\mathcal M_k$ of rank-$k$ density operators, we prove an explicit quotient Riemannian Polyak--\L{}ojasiewicz (PL) inequality $\|\grad \mathcal L_{\mathrm{set}}(\sigma)\|_{\mathrm{F}}^2 \ge 2\mu_{\mathrm{PL}}(\delta) \mathcal L_{\mathrm{set}}(\sigma)$ ($\mu_{\mathrm{PL}}(\delta) \ge 1$) with a uniform modulus across a positively invariant sublevel attraction tube $\mathcal B_\delta(\OptSet)$. For trajectories initiated within $\mathcal B_\delta(\OptSet)$, continuous Riemannian gradient flows remain strictly rank-$k$ and contract linearly via $\mathcal L_{\mathrm{set}}(\sigma_t) \le e^{-2\mu_{\mathrm{PL}}(\delta)\, t}\mathcal L_{\mathrm{set}}(\sigma_0)$, contrasting with direct trace-distance subgradient methods that stall in boundary chattering along $\partial\OptSet$.
+
+Second, we analyze adversarial instability under rank bottlenecks and formulate a constant-step nested two-timescale protocol with Moreau smoothing and adaptive subspace locking. Modeling parametric projected gradient descent-ascent (GDA) on unitary orbits—as well as Riemannian state-space updates and sphere-retracted Burer--Monteiro factorizations—around eigenbasis-aligned interior optimizers $(\sigma_*, I - P_k)$, we prove that such points are exact fixed points where the effect projection $\Pi_{\AllEffects}$ is locally smooth and exhibit strict linear instability ($\det J^{(i,j)} > 1$) under alternating or simultaneous updates whenever $\alpha_G/\alpha_D$ exceeds an explicit spectral threshold (including all equal-step $1:1$ updates). Conversely, a warm-started $n_D$-step nested two-timescale GDA schedule with Moreau smoothing ($\eta_D > 0$) satisfies an explicit tracking-error bound—which adapts directly to scale-invariant Burer--Monteiro unit-sphere retraction via the pre-retraction step length—establishing an ergodic $\mathcal O(T^{-1/2})$ stationarity guarantee for the smoothed Helstrom envelope. Conditionally upon trajectories entering a sufficiently tight sublevel locking neighborhood of the analytical center (with center representability for parameterized generators), locking $D_{\mathrm{locked}} = I - P_k$ as a subspace gate and evolving $\mathcal J_{\mathrm{lock}} = \mathcal L_{\mathrm{set}} + \mu_{\mathrm{ent}}C$ satisfies $\Hess \mathcal J_{\mathrm{lock}}(\sigma_{\mathrm{center}}) = 2\Pi_{\mathrm{off}} + 2\mu_{\mathrm{ent}}\Pi_{\mathrm{in}} \succ 0$ and contracts the continuous Stage~2 flow exponentially to $\sigma_{\mathrm{center}} = P_k\tau P_k + \frac{T_k(\tau)}{k}P_k$.
+
+Finally, to scale pre-flight screening without full exact diagonalization, we construct a 2D plaquette-block Anderson bound with per-bond and per-site covering weights paired with an $\mathcal O(m)$-scalable block Gibbs--Bogoliubov denominator for bounded-degree lattices, and a canonical fixed-$N_{\mathrm{elec}}$ two-particle reduced density matrix (2-RDM) semidefinite relaxation ($D, Q, G \succeq 0$) with an augmented dual-projection bound (rigorous conditionally upon the validity of the numerical error bounds) paired with $\mathcal O(m^3 N_{\mathrm{elec}})$ exact canonical Hartree--Fock dynamic programming for quantum chemistry active spaces. We validate these methods numerically on a 3-qubit Heisenberg benchmark, the 4-orbital $\sigma$-active space of $\text{LiH}$ (STO-3G, $m=8$, $N_{\mathrm{elec}}=4$, establishing $0 \le E_1^{\mathrm{FCI}} - E_1^{\mathrm{2RDM}} \le 0.053$~mHa conditionally on the error margins), and a frustrated $2\times 3$ $J_1$--$J_2$ Heisenberg cluster ($m=6$).
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Variational quantum algorithms, quantum generative adversarial networks (qGANs), and mixed-state compilation represent primary pathways toward practical quantum utility on near-term and early fault-tolerant quantum processors~\cite{Lloyd2018,DallaireDemers2018,Cerezo2021,Ezzell2023}. In our companion works~\cite{Naidenko2026,Naidenko2026geom,Naidenko2026screen}, we established an analytical pre-flight screening architecture that rules out hardware-infeasible ansatzes via spectral-tail expressibility barriers $T_k(\tau) = 1 - \sum_{j=1}^k \lambda_j(\tau)$ and uncovered the $(k^2-1)$-dimensional affine geometry of the complete set of non-diagonal trace-distance minimizers:
+\begin{equation}
+    \label{eq:opt_set_def}
+\begin{aligned}
+    \OptSet = \bigl\{ P_k\tau P_k + R \;\big|\; R \succeq 0,\\
+    \supp(R) \subseteq \ran(P_k),\ \Tr R = T_k(\tau) \bigr\}.
+\end{aligned}
+\end{equation}
+Equation~\eqref{eq:opt_set_def} corrected the diagonal-only completeness assertion of Ezzell, Holmes, and Coles~\cite{Ezzell2022}, extended the canonical isotropic representative of Johnston and Li~\cite{Johnston2026}, and showed in~\cite{Naidenko2026geom} that optimal low-rank state compilation need not isolate the rigid eigenbasis of the target state $\tau \in \States$.
+
+While~\cite{Naidenko2026geom} characterized the static geometry of $\OptSet$, its Grassmannian parameter codimension, and a qualitative picture of adversarial oscillations, a rigorous \emph{dynamical and algorithmic convergence theory} remained open. In practical quantum machine learning, training trajectories frequently stall in subgradient boundary plateaus along $\partial\OptSet$ or suffer instability under simultaneous adversarial updates. Furthermore, the scalable Gibbs screening framework of~\cite{Naidenko2026screen} relied on 1D transfer-matrix decompositions that require structural extensions for frustrated 2D spin lattices and fermionic quantum chemistry active spaces.
+
+In this work, we address these dynamical and scalability questions across four contributions:
+\begin{enumerate}
+    \item \textbf{Polyak--\L{}ojasiewicz Geometry and Local Linear Convergence (Section~\ref{sec:pl_geometry}):} We analyze the smooth set-distance objective $\mathcal L_{\mathrm{set}}(\sigma) = \dist_{\mathrm{F}}^2(\sigma, \OptSet)$ on the Riemannian manifold of rank-$k$ density matrices $\mathcal M_k$. We prove a uniform quotient Riemannian Polyak--\L{}ojasiewicz (PL) inequality ($\mu_{\mathrm{PL}}(\delta) \ge 1$) inside a positively invariant sublevel attraction tube $\mathcal B_\delta(\OptSet)$ (showing both $\normop{P_\sigma - P_k} < 1/2$ and rank preservation $s_k(\sigma) > \frac{1}{2}\lambda_k(\tau)$ automatically), guaranteeing linear convergence of continuous Riemannian gradient flows initiated within $\mathcal B_\delta(\OptSet)$ and contrasting this with boundary chattering under direct trace-distance subgradients.
+
+    \item \textbf{Projected GDA Instability and Nested Two-Timescale Protocol (Section~\ref{sec:two_timescale}):} Advancing the heuristic in Section~4.1 of~\cite{Naidenko2026geom}, we formulate the discrete projected GDA map for a unitary-parameterized generator and POVM discriminator, proving that eigenbasis-aligned interior equilibria $(\sigma_*, I - P_k)$ are exact fixed points where $\Pi_{\AllEffects}$ is locally smooth and exhibit strict linear instability ($\det J^{(i,j)} > 1$) whenever $\alpha_G/\alpha_D$ exceeds an explicit threshold (including equal-step $1:1$ updates, alongside explicit companion criteria for Riemannian state-space updates and sphere-retracted Burer--Monteiro factorizations in Remark~\ref{rem:riem_gda}). We then establish an explicit tracking-error proof for a warm-started $n_D$-step nested two-timescale protocol with Moreau smoothing ($\eta_D > 0$), alongside the single-step minimax scaling of Lin, Jin, and Jordan~\cite{Lin2020}, yielding an ergodic stationarity guarantee (adapted to unit-sphere retraction in Remark~\ref{rem:sphere_retraction}); under a local basin and representability hypothesis, adaptive subspace locking onto $\mathcal J_{\mathrm{lock}} = \mathcal L_{\mathrm{set}} + \mu_{\mathrm{ent}} C$ achieves local geodesic strong convexity ($\Hess \mathcal J_{\mathrm{lock}}(\sigma_{\mathrm{center}}) \succ 0$) and exponential contraction of the continuous Stage~2 flow onto $\sigma_{\mathrm{center}} = P_k\tau P_k + \frac{T_k(\tau)}{k}P_k$.
+
+    \item \textbf{2D Plaquette-Anderson and Canonical 2-RDM Screening (Section~\ref{sec:chemistry}):} Extending~\cite{Naidenko2026screen} without full diagonalization, we formulate (i) a 2D overlapping-plaquette Anderson bound using per-bond and per-site covering weights paired with an $\mathcal O(m)$-scalable block Gibbs--Bogoliubov partition lower bound on bounded-degree lattices, and (ii) a polynomial-time canonical $N_{\mathrm{elec}}$-sector 2-RDM semidefinite programming (SDP) relaxation ($D, Q, G \succeq 0$)~\cite{Mazziotti2006,Mazziotti2011} with an augmented dual-projection bound coupled with $\mathcal O(m^3 N_{\mathrm{elec}})$ exact canonical Hartree--Fock dynamic programming.
+
+    \item \textbf{Numerical Demonstrations (Section~\ref{sec:numerics}):} On a 3-qubit Heisenberg benchmark, we observe an empirical minimum PL ratio $\mu_{\mathrm{PL}}^{\mathrm{emp}} = 1.9863$ inside $\mathcal B_{\delta_0}$ (vs.\ subgradient boundary chattering), validate nested two-timescale stabilization with dynamic locking ($t = 91$, final center error $9.01 \times 10^{-16}$) against alternating GDA oscillations ($\alpha_D = 0.32, \alpha_G = 0.16$), demonstrate active-space screening on the 4-orbital $\sigma$-active space of $\text{LiH}$ (STO-3G, $m=8$, $N_{\mathrm{elec}}=4$, upper bound $0.053$~mHa on the 2-RDM relaxation gap under numerical error bounds), and benchmark 2D plaquette-Anderson screening on a frustrated $2\times 3$ $J_1$--$J_2$ Heisenberg cluster ($m=6$).
+\end{enumerate}
+
+\section{Polyak--\L{}ojasiewicz Geometry and Riemannian Convergence}
+\label{sec:pl_geometry}
+
+\subsection{Riemannian Manifold of Low-Rank Density Matrices}
+
+Let $\mathcal H \cong \mathbb C^d$ ($d = 2^m$). The set of quantum states of fixed rank $k < d$, denoted $\mathcal M_k = \{\sigma \in \States : \rank\sigma = k\}$, is a smooth embedded submanifold of the space of Hermitian operators $\mathcal L_{\mathrm{sa}}(\mathcal H)$ endowed with the Frobenius inner product $\langle A, B\rangle_{\mathrm{F}} = \Tr(A B)$~\cite{Vandereycken2013}. Every $\sigma \in \mathcal M_k$ admits the factorization $\sigma = Y Y^\dagger$ with $Y \in \mathbb C^{d \times k}$ of full column rank and $\Tr(Y^\dagger Y) = 1$, modulo the gauge group $\mathrm U(k)$.
+
+At any $\sigma \in \mathcal M_k$ with spectral decomposition $\sigma = \sum_{j=1}^k s_j \ket{u_j}\bra{u_j}$ ($s_j > 0$, $\sum_{j=1}^k s_j = 1$, support projector $P_\sigma = \sum_{j=1}^k \ket{u_j}\bra{u_j}$), the tangent space $T_\sigma \mathcal M_k$ consists of traceless Hermitian operators $\xi$ satisfying $(I - P_\sigma)\xi(I - P_\sigma) = 0$:
+\begin{equation}
+    \label{eq:tangent_space}
+\begin{aligned}
+    T_\sigma \mathcal M_k = \bigl\{ P_\sigma A P_\sigma + P_\sigma B (I - P_\sigma)\\ + (I - P_\sigma) B^\dagger P_\sigma \;\big|\; A = A^\dagger,\ \Tr A = 0,\\ B \in \mathcal L(\ran(I-P_\sigma), \ran P_\sigma) \bigr\}.
+\end{aligned}
+\end{equation}
+The Riemannian orthogonal projection of an ambient Hermitian operator $Z \in \mathcal L_{\mathrm{sa}}(\mathcal H)$ onto $T_\sigma \mathcal M_k$ is given by
+\begin{equation}
+    \label{eq:riemannian_proj}
+\begin{aligned}
+    \mathcal P_{T_\sigma}(Z) = P_\sigma Z P_\sigma - \frac{\Tr(P_\sigma Z P_\sigma)}{k} P_\sigma\\ + P_\sigma Z (I - P_\sigma) + (I - P_\sigma) Z P_\sigma.
+\end{aligned}
+\end{equation}
+
+\subsection{The Set-Distance Objective and Invariant PL Tube}
+
+Recall from~\cite{Naidenko2026geom} the $C^1$-smooth set-distance objective $\mathcal L_{\mathrm{set}}: \mathcal M_k \to \mathbb R_+$:
+\begin{equation}
+    \label{eq:set_loss_def}
+    \mathcal L_{\mathrm{set}}(\sigma) = \min_{\rho_* \in \OptSet} \normF{\sigma - \rho_*}^2 = \normF{\sigma - \Pi_{\OptSet}(\sigma)}^2,
+\end{equation}
+where $\Pi_{\OptSet}(\sigma) = P_k \tau P_k + R_*(\sigma)$ is the unique Euclidean projection of $\sigma$ onto the compact convex body $\OptSet$. Because $\OptSet$ is nonempty, compact, and convex, $\mathcal L_{\mathrm{set}}$ is everywhere $C^1$-smooth in the ambient metric with gradient $\nabla \mathcal L_{\mathrm{set}}(\sigma) = 2\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr)$.
+
+On the Riemannian manifold $(\mathcal M_k, \langle\cdot,\cdot\rangle_{\mathrm{F}})$, the Riemannian gradient is the orthogonal projection onto $T_\sigma \mathcal M_k$:
+\begin{equation}
+    \label{eq:riemannian_grad}
+\begin{aligned}
+    \grad \mathcal L_{\mathrm{set}}(\sigma) = \mathcal P_{T_\sigma}\bigl(\nabla \mathcal L_{\mathrm{set}}(\sigma)\bigr)\\ = 2\,\mathcal P_{T_\sigma}\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr).
+\end{aligned}
+\end{equation}
+
+\begin{theorem}[Uniform Quotient Riemannian Polyak--\L{}ojasiewicz Inequality and Tube Invariance]
+\label{thm:pl_inequality}
+Let $\tau \in \States$ satisfy $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau) > 0$ (so $\lambda_k(\tau) > 0$), and set $\delta_0 := \min\bigl\{\tfrac{3}{4}\lambda_k(\tau)^2,\; \tfrac{1}{2}\lambda_k(\tau)\bigr\}$. For any $\delta \in (0, \delta_0]$, define $\bar c := \delta / \lambda_k(\tau) \le \frac{1}{2}$ and the open sublevel attraction tube
+\begin{equation}
+    \label{eq:attraction_tube}
+    \mathcal B_\delta(\OptSet) = \bigl\{ \sigma \in \mathcal M_k \;\big|\; \mathcal L_{\mathrm{set}}(\sigma) < \delta^2 \bigr\}.
+\end{equation}
+Then:
+\begin{enumerate}
+    \item Every $\sigma \in \mathcal B_\delta(\OptSet)$ automatically satisfies $s_k(\sigma) > \lambda_k(\tau) - \delta \ge \frac{1}{2}\lambda_k(\tau) > 0$ and $\normop{P_\sigma - P_k} < \bar c \le \frac{1}{2}$.
+    \item Across all $\sigma \in \mathcal B_\delta(\OptSet)$, the Riemannian gradient obeys the uniform Polyak--\L{}ojasiewicz inequality
+    \begin{equation}
+        \label{eq:pl_inequality}
+        \|\grad \mathcal L_{\mathrm{set}}(\sigma)\|_{\mathrm{F}}^2 \ge 2\mu_{\mathrm{PL}}(\delta)\,\mathcal L_{\mathrm{set}}(\sigma),
+    \end{equation}
+    with the tube-uniform constant
+    \[
+        \mu_{\mathrm{PL}}(\delta) := 2\Bigl(1 - \frac{(1 + 1/k)\delta^2}{4(1 - \bar c^2)^2\lambda_k(\tau)^4}\Bigr) \ge 1
+    \]
+    (approaching $2$ as $\delta \to 0$).
+    \item The sublevel tube $\mathcal B_\delta(\OptSet)$ is strictly positively invariant under the continuous Riemannian gradient flow $\dot\sigma_t = -\grad \mathcal L_{\mathrm{set}}(\sigma_t)$: any trajectory initiated at $\sigma_0 \in \mathcal B_\delta(\OptSet)$ exists for all $t \ge 0$ inside $\mathcal M_k \cap \mathcal B_\delta(\OptSet)$ without rank collapse and contracts linearly to $\OptSet$:
+    \begin{equation}
+        \label{eq:linear_convergence}
+        \mathcal L_{\mathrm{set}}(\sigma_t) \le e^{-2\mu_{\mathrm{PL}}(\delta)\, t}\,\mathcal L_{\mathrm{set}}(\sigma_0),
+    \end{equation}
+    and by the a posteriori certificate of~\cite{Naidenko2026geom} (Eq.~(9)), the physical trace distance converges linearly to the global floor:
+    \begin{equation}
+        \label{eq:trace_linear_convergence}
+    \begin{aligned}
+        \Delta(\sigma_t, \tau) - T_k(\tau) \le \sqrt{\frac{k}{2}}\,\mathcal L_{\mathrm{set}}(\sigma_t)^{1/2}\\
+     \le \sqrt{\frac{k}{2}\mathcal L_{\mathrm{set}}(\sigma_0)}\,e^{-\mu_{\mathrm{PL}}(\delta)\, t}.
+    \end{aligned}
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $\sigma \in \mathcal B_\delta(\OptSet)$ and set $\rho_* = \Pi_{\OptSet}(\sigma) = P_k \tau P_k + R_*(\sigma)$ and $Z := \sigma - \rho_*$, so $\Tr Z = 0$ and $\mathcal L_{\mathrm{set}}(\sigma) = \normF{Z}^2 < \delta^2$. Because $\rho_* \in \OptSet$ has $R_*(\sigma) \succeq 0$ on $\ran(P_k)$ and $\Tr\rho_* = 1$, every point in $\OptSet$ (including $\partial\OptSet$) satisfies $\lambda_k(\tau) P_k \preceq P_k \tau P_k \preceq \rho_* \preceq P_k$.
+
+For Item~1, Weyl's perturbation theorem gives $s_k(\sigma) \ge \lambda_k(\rho_*) - \normop{Z} > \lambda_k(\tau) - \delta \ge \frac{1}{2}\lambda_k(\tau)$. Moreover, since $\sigma(I - P_\sigma) = 0$ and $\rho_* = P_k\rho_* P_k \succeq \lambda_k(\tau)P_k$, the operator $\rho_*|_{\ran P_k}$ has inverse bounded in operator norm by $\lambda_k(\tau)^{-1}$. Thus
+\begin{multline*}
+    \normop{P_k(I - P_\sigma)} \le \lambda_k(\tau)^{-1}\normop{P_k\rho_*(I - P_\sigma)}\\
+    = \lambda_k(\tau)^{-1}\normop{P_k(\rho_* - \sigma)(I - P_\sigma)}\\ \le \frac{\normF{Z}}{\lambda_k(\tau)} < \frac{\delta}{\lambda_k(\tau)} = \bar c.
+\end{multline*}
+Because $P_\sigma$ and $P_k$ are orthogonal projectors of equal finite rank $k$, $c := \normop{P_\sigma - P_k} = \normop{P_k(I - P_\sigma)} < \bar c \le \frac{1}{2}$, proving Item~1.
+
+For Item~2, from~\eqref{eq:riemannian_proj} and $(I - P_\sigma)\sigma = 0$, the orthogonal complement $Z^\perp := Z - \mathcal P_{T_\sigma}(Z)$ simplifies to
+\[
+\begin{aligned}
+    Z^\perp = \frac{\Tr(P_\sigma Z P_\sigma)}{k} P_\sigma - N_\sigma, \\ N_\sigma := (I - P_\sigma)\rho_*(I - P_\sigma) \succeq 0,
+\end{aligned}
+\]
+where $\Tr(P_\sigma Z P_\sigma) = -\Tr\bigl((I - P_\sigma)Z(I - P_\sigma)\bigr) = \Tr N_\sigma$. Since $P_\sigma$ and $I - P_\sigma$ are mutually orthogonal and $\normF{N_\sigma} \le \Tr N_\sigma$ for $N_\sigma \succeq 0$,
+\[
+    \normF{Z^\perp}^2 = \normF{N_\sigma}^2 + \frac{1}{k}(\Tr N_\sigma)^2 \le \Bigl(1 + \frac{1}{k}\Bigr)(\Tr N_\sigma)^2.
+\]
+Using $\rho_* \preceq P_k$, we obtain $\Tr N_\sigma \le \Tr\bigl((I - P_\sigma)P_k(I - P_\sigma)\bigr) = \normF{(I - P_\sigma)P_k}^2$, hence $\normF{Z^\perp}^2 \le \bigl(1 + \tfrac{1}{k}\bigr)\normF{(I - P_\sigma)P_k}^4$.
+
+Next, $(I - P_\sigma) Z P_\sigma = -(I - P_\sigma)\rho_* P_\sigma$, and the two off-diagonal blocks contribute equally to $\normF{\mathcal P_{T_\sigma}(Z)}^2$, giving $\normF{Z}^2 \ge \normF{\mathcal P_{T_\sigma}(Z)}^2 \ge 2\,\normF{(I - P_\sigma)\rho_* P_\sigma}^2$. Using the projector identity $P_k - P_k P_\sigma P_k = P_k(P_k - P_\sigma)^2 P_k$ with $c < \bar c$ yields $P_k P_\sigma P_k \succeq (1 - c^2) P_k \succ (1 - \bar c^2)P_k \ge \frac{3}{4}P_k$. Conjugating by $\rho_* \succeq \lambda_k(\tau)P_k$ gives $\rho_* P_\sigma \rho_* \succeq (1 - \bar c^2)\lambda_k(\tau)^2 P_k$; taking the trace against $(I - P_\sigma)$ yields
+\[
+    \normF{(I - P_\sigma)\rho_* P_\sigma}^2 \ge (1 - \bar c^2)\lambda_k(\tau)^2 \normF{(I - P_\sigma)P_k}^2.
+\]
+Hence $\normF{(I - P_\sigma)P_k}^2 \le \frac{\normF{Z}^2}{2(1 - \bar c^2)\lambda_k(\tau)^2}$, and substituting above gives
+\[
+    \normF{Z^\perp}^2 \le \Bigl(1 + \frac{1}{k}\Bigr)\frac{\delta^2}{4(1 - \bar c^2)^2\lambda_k(\tau)^4}\normF{Z}^2.
+\]
+Since $1 - \bar c^2 \ge \frac{3}{4}$, $1 + \frac{1}{k} \le 2$, and $\delta \le \frac{3}{4}\lambda_k(\tau)^2$, the prefactor is at most $\frac{1}{2}$. By orthogonality, $\normF{\mathcal P_{T_\sigma}(Z)}^2 = \normF{Z}^2 - \normF{Z^\perp}^2 \ge \frac{1}{2}\mu_{\mathrm{PL}}(\delta)\normF{Z}^2$, so~\eqref{eq:riemannian_grad} establishes~\eqref{eq:pl_inequality} with $\mu_{\mathrm{PL}}(\delta) \ge 1$.
+
+For Item~3, along any local solution $\dot\sigma_t = -\grad\mathcal L_{\mathrm{set}}(\sigma_t)$ starting at $\sigma_0 \in \mathcal B_\delta(\OptSet)$, $\frac{d}{dt}\mathcal L_{\mathrm{set}}(\sigma_t) = -\|\grad\mathcal L_{\mathrm{set}}(\sigma_t)\|_{\mathrm{F}}^2 \le 0$. Consequently, $\mathcal L_{\mathrm{set}}(\sigma_t) \le \mathcal L_{\mathrm{set}}(\sigma_0) < \delta^2$, so by Item~1 $s_k(\sigma_t) \ge \lambda_k(\tau) - \sqrt{\mathcal L_{\mathrm{set}}(\sigma_0)} > 0$ uniformly along the trajectory, preventing $\sigma_t$ from approaching $\partial\mathcal M_k$ and guaranteeing global forward existence inside $\mathcal B_\delta(\OptSet)$. Integrating~\eqref{eq:pl_inequality} yields~\eqref{eq:linear_convergence}, and~\eqref{eq:trace_linear_convergence} follows from Eq.~(9) of~\cite{Naidenko2026geom}.
+\end{proof}
+
+\begin{remark}[Continuous vs.\ Discrete Flows and Trace Subgradients]
+Theorem~\ref{thm:pl_inequality} governs continuous Riemannian gradient flows inside the local attraction tube $\mathcal B_\delta(\OptSet)$; it does not claim global trap-free convergence from arbitrary initializations on $\mathcal M_k$ (e.g., states orthogonal to $\ran(P_k)$). For discrete retracted updates $\sigma_{t+1} = \mathcal R_{\mathcal M_k}(\sigma_t - \eta \grad\mathcal L_{\mathrm{set}}(\sigma_t))$, linear contraction is inherited whenever the fixed step size $\eta$ is chosen sufficiently small relative to the Lipschitz smoothness constant of $\grad\mathcal L_{\mathrm{set}}$ and the retraction curvature on the compact closure $\overline{\mathcal B_\delta(\OptSet)}$. In contrast, as established in Proposition~2.1 and Remark~2.2 of~\cite{Naidenko2026geom}, $\Delta(\sigma, \tau)$ loses differentiability along $\partial\OptSet$ ($\det R = 0$) and along zero-eigenvalue crossings of $\tau - \sigma$; direct Riemannian subgradient descent retains an $\mathcal O(1)$ subgradient norm up to $\partial\OptSet$ and stalls in finite-step boundary chattering, whereas $\OptSet$ provides a $C^1$-smooth $(k^2-1)$-dimensional target cushion (also enabling shallow or separable ansatz compilation without targeting the rigid eigenbasis point $\sigma_k$~\cite{Naidenko2026geom}).
+\end{remark}
+
+\section{Two-Timescale qGAN Dynamics and Adaptive Locking}
+\label{sec:two_timescale}
+
+\subsection{Exact Fixed Points and Linear Instability of Projected GDA}
+
+Consider a quantum generative adversarial network in which a parameterized generator prepares $\sigma_\theta \in \mathcal S \subseteq \mathcal M_k$ ($\theta \in \mathbb R^p$) and the discriminator parameterizes a POVM effect $D \in \AllEffects = \{0 \preceq D \preceq I\}$ with zero-sum payoff $u(\sigma_\theta, D) = \Tr\bigl(D(\tau - \sigma_\theta)\bigr)$. Under a rank bottleneck ($K_{\mathrm{eff}} < \rank\tau$), $T_k(\tau) > 0$. By Theorem~2.3 of~\cite{Naidenko2026geom}, whenever $\tau \succ 0$ (e.g., for Gibbs states $\tau_\beta$), the unique optimal discriminator across $\relint\OptSet$ is $D_* = I - P_k$.
+
+Crucially, because $\tau - \sigma_* = (-R) \oplus \tau_{\mathrm{tail}} \neq 0$ for $\sigma_* \in \OptSet$, $(\sigma_*, D_*)$ is \emph{not} a zero of the unconstrained derivative $\tau - \sigma_*$; rather, it is a fixed point of \textbf{projected} GDA onto $\AllEffects$. Consistent with Stage~1 and Section~\ref{sec:numerics}, consider the discrete parametric projected GDA map on $(\mathbb R^p, \AllEffects)$ with step sizes $\alpha_G, \alpha_D > 0$:
+\begin{equation}
+    \label{eq:gda_system}
+\begin{aligned}
+    D_{t+1} &= \Pi_{\AllEffects}\bigl(D_t + \alpha_D(\tau - \sigma_{\theta_t})\bigr),\\
+    \theta_{t+1} &= \theta_t + \alpha_G \Tr\bigl(D_{\mathrm{act}} \nabla_\theta \sigma_{\theta_t}\bigr),
+\end{aligned}
+\end{equation}
+where $D_{\mathrm{act}} = D_{t+1}$ for alternating GDA (one discriminator step followed by one generator step) and $D_{\mathrm{act}} = D_t$ for simultaneous GDA.
+
+\begin{proposition}[Fixed-Point Smoothness and Linear Instability of Parametric Projected GDA]
+\label{prop:gda_instability}
+Assume $\tau \succ 0$ with $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau) > 0$. Let $\sigma_* = \sum_{i=1}^k s_i \ket{v_i}\bra{v_i} \in \relint\OptSet$ be an eigenbasis-aligned interior optimizer ($s_i = \lambda_i(\tau) + r_i$ with $r_i > 0$, e.g., $\sigma_{\mathrm{center}}$ where $r_i = T_k(\tau)/k$) paired with $D_* = I - P_k$, and consider a unitary generator orbit $\sigma(U) = U\sigma_* U^\dagger$ on $\operatorname{SU}(d)$ (or any smooth parameterization $\theta \mapsto \sigma_\theta$ having $\sigma_{\theta_*} = \sigma_*$ and local orthogonal coordinates $\vartheta$ generating the transverse rotations below), parameterized with unit-speed normalized angular coordinates $\vartheta$ along $\normF{H_{ij}} = 1$ under the standard bi-invariant Euclidean metric on $\mathfrak{su}(d)$ (rescaling $\vartheta \mapsto \kappa\vartheta$ scales the effective generator step in~\eqref{eq:jacobian_det} by $\kappa^2$). Then for every $\alpha_D, \alpha_G > 0$:
+\begin{enumerate}
+    \item $(\theta_*, D_*)$ is an exact fixed point of the parametric projected GDA map~\eqref{eq:gda_system} ($\Pi_{\AllEffects}(D_* + \alpha_D(\tau - \sigma_*)) = D_*$ and $\nabla_\theta u(\sigma_{\theta_*}, D_*) = 0$). Moreover, because the pre-projection operator $X_* := D_* + \alpha_D(\tau - \sigma_*) = (-\alpha_D R) \oplus (I_{\mathrm{tail}} + \alpha_D\tau_{\mathrm{tail}})$ has spectrum strictly separated from $\{0, 1\}$, $\Pi_{\AllEffects}$ is $C^\infty$-smooth in a neighborhood of $X_*$.
+    \item If $D_* = I - P_k$ is frozen, the generator satisfies $\dot\theta = +\nabla_\theta \mathcal E_{\mathrm{leak}}(\theta)$ with $\frac{d}{dt}\mathcal E_{\mathrm{leak}}(\theta_t) = \|\nabla_\theta \mathcal E_{\mathrm{leak}}(\theta_t)\|_2^2 \ge 0$, where $\mathcal E_{\mathrm{leak}}(\theta) := \Tr((I - P_k)\sigma_\theta)$ (driving leakage upward along non-degenerate transverse directions while allowing zero-gradient orthogonal saddles).
+    \item Along each transverse unitary generator coordinate $\sigma(\vartheta) = e^{-i\vartheta H_{ij}}\sigma_* e^{i\vartheta H_{ij}}$ and effect perturbation $D(\delta) = D_* + \delta E_0$ linking $\ket{v_i} \in \ran P_k$ and $\ket{v_j} \in \ran(I - P_k)$ ($1 \le i \le k < j \le d$, where $H_{ij} = \frac{1}{\sqrt{2}}(\ket{v_i}\bra{v_j} + \ket{v_j}\bra{v_i})$ and $E_0 = \frac{i}{\sqrt{2}}(\ket{v_i}\bra{v_j} - \ket{v_j}\bra{v_i})$), the linearized parametric map~\eqref{eq:gda_system} leaves $(\vartheta, \delta)$ invariant with exact $2\times 2$ Jacobian determinant
+    \begin{equation}
+        \label{eq:jacobian_det}
+    \begin{aligned}
+        \det J_{\mathrm{alt}}^{(i,j)} &= \frac{1 + \alpha_G s_i}{1 + \alpha_D(r_i + \lambda_j(\tau))},\\
+        \det J_{\mathrm{sim}}^{(i,j)} &= \frac{1 + \alpha_G s_i + \alpha_G\alpha_D s_i^2}{1 + \alpha_D(r_i + \lambda_j(\tau))}.
+    \end{aligned}
+    \end{equation}
+    Whenever $\alpha_G / \alpha_D > \frac{r_i + \lambda_j(\tau)}{s_i}$ (alternating) or $\alpha_G / \alpha_D > \frac{r_i + \lambda_j(\tau)}{s_i(1 + \alpha_D s_i)}$ (simultaneous)—in particular, for all equal-step $1:1$ updates ($\alpha_G = \alpha_D$, since $s_i - (r_i + \lambda_j(\tau)) = \lambda_i(\tau) - \lambda_j(\tau) > 0$)—both determinants strictly exceed $1$, forcing at least one eigenvalue $|\mu| > 1$ and proving strict linear instability of $(\theta_*, D_*)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For Item~1, at $(\theta_*, D_*)$ we have $X_* = (-\alpha_D R) \oplus (I_{\mathrm{tail}} + \alpha_D \tau_{\mathrm{tail}})$. Because $R \succ 0$ on $\ran P_k$ and $\tau_{\mathrm{tail}} \succ 0$ on $\ran(I-P_k)$, every eigenvalue of $X_*$ lies in $(-\infty, -\alpha_D r_{\min}] \cup [1 + \alpha_D \lambda_d(\tau), \infty)$, strictly disjoint from $\{0, 1\}$. Hence $\Pi_{\AllEffects}(X_*) = 0 \oplus I_{\mathrm{tail}} = D_*$, while $\mathcal E_{\mathrm{leak}}(\theta) \ge 0$ attains its minimum $0$ at $\theta_*$, so $\Tr(D_* \nabla_\theta \sigma_{\theta_*}) = \nabla_\theta \mathcal E_{\mathrm{leak}}(\theta_*) = 0$. Since $f(x) = \min(\max(x, 0), 1)$ is constant ($0$ or $1$) near $\operatorname{spec}(X_*)$, $\Pi_{\AllEffects}$ is $C^\infty$-smooth around $X_*$, with Fr\'echet derivative $D\Pi_{\AllEffects}(X_*)$ annihilating the $(P_k, P_k)$ and $(I-P_k, I-P_k)$ blocks and scaling each $(i, j)$ off-diagonal block ($i \le k < j$) by
+\begin{multline*}
+    m_{ij} := \frac{f(1 + \alpha_D\lambda_j(\tau)) - f(-\alpha_D r_i)}{(1 + \alpha_D\lambda_j(\tau)) - (-\alpha_D r_i)}\\ = \frac{1}{1 + \alpha_D(r_i + \lambda_j(\tau))} \in (0, 1).
+\end{multline*}
+
+Item~2 follows directly from $u(\sigma_\theta, D_*) = T_k(\tau) - \mathcal E_{\mathrm{leak}}(\theta)$. For Item~3, evaluating $\sigma(\vartheta) = e^{-i\vartheta H_{ij}}\sigma_* e^{i\vartheta H_{ij}}$ in $\operatorname{span}\{\ket{v_i}, \ket{v_j}\}$ yields $\mathcal E_{\mathrm{leak}}(\vartheta) = s_i\sin^2(\vartheta/\sqrt{2}) = \frac{1}{2}s_i\vartheta^2 + \mathcal O(\vartheta^4)$ and $\partial_\vartheta\sigma(0) = s_i E_0$. Along $(\vartheta, \delta)$, $\Tr\bigl((D_* + \delta E_0)\partial_\vartheta\sigma(\vartheta)\bigr) = s_i\vartheta + s_i\delta + \mathcal O(\vartheta^3 + \vartheta^2\delta)$ and $\tau - \sigma(\vartheta) = (\tau - \sigma_*) - s_i\vartheta E_0 + \mathcal O(\vartheta^2)$. Because $D\Pi_{\AllEffects}(X_*)[E_0] = m_{ij} E_0$, the parametric map~\eqref{eq:gda_system} preserves the $(\vartheta, \delta)$ plane (and decouples from other orthonormal generators in $\mathfrak{su}(d)$) with $2\times 2$ Jacobians
+\begin{multline*}
+    J_{\mathrm{sim}}^{(i,j)} = \begin{pmatrix} 1 + \alpha_G s_i & \alpha_G s_i \\ -\alpha_D m_{ij} s_i & m_{ij} \end{pmatrix}, \\
+    J_{\mathrm{alt}}^{(i,j)} = \begin{pmatrix} 1 + \alpha_G s_i - \alpha_G\alpha_D m_{ij}s_i^2 & \alpha_G m_{ij} s_i \\ -\alpha_D m_{ij} s_i & m_{ij} \end{pmatrix}.
+\end{multline*}
+Evaluating $\det J_{\mathrm{sim}}^{(i,j)}$ and $\det J_{\mathrm{alt}}^{(i,j)}$ gives~\eqref{eq:jacobian_det}. Whenever $\det J^{(i,j)} > 1$, the product of eigenvalues exceeds $1$, proving $|\mu_{\max}| > 1$ and strict linear instability of $(\theta_*, D_*)$ (precluding local asymptotic convergence to $(\theta_*, D_*)$).
+\end{proof}
+
+\begin{remark}[Companion Criteria for State-Space Riemannian and Burer--Monteiro GDA]
+\label{rem:riem_gda}
+First, if the generator instead updates directly in the Frobenius Riemannian metric on $\mathcal M_k$ via $\sigma_{t+1} = \mathcal R_{\mathcal M_k}\bigl(\sigma_t + \alpha_G \mathcal P_{T_{\sigma_t}}(D_{\mathrm{act}})\bigr)$, then along $\sigma(\vartheta) = \sigma_* + \vartheta s_i E_0 + \mathcal O(\vartheta^2)$ we have $\mathcal P_{T_{\sigma(\vartheta)}}(D_* + \delta E_0) = (\vartheta + \delta) E_0 + \mathcal O(\vartheta^2 + \vartheta\delta)$, inducing coordinate step $\Delta\vartheta = \frac{\alpha_G}{s_i}(\vartheta + \delta)$. The exact $2\times 2$ Jacobians on $(\vartheta, \delta)$ become
+\begin{multline*}
+    J_{\mathrm{sim, Riem}}^{(i,j)} = \begin{pmatrix} 1 + \frac{\alpha_G}{s_i} & \frac{\alpha_G}{s_i} \\ -\alpha_D m_{ij} s_i & m_{ij} \end{pmatrix}, \\
+    J_{\mathrm{alt, Riem}}^{(i,j)} = \begin{pmatrix} 1 + \frac{\alpha_G}{s_i} - \alpha_G\alpha_D m_{ij} & \frac{\alpha_G m_{ij}}{s_i} \\ -\alpha_D m_{ij} s_i & m_{ij} \end{pmatrix},
+\end{multline*}
+with $\det J_{\mathrm{alt, Riem}}^{(i,j)} = m_{ij}\bigl(1 + \frac{\alpha_G}{s_i}\bigr)$ and $\det J_{\mathrm{sim, Riem}}^{(i,j)} = m_{ij}\bigl(1 + \frac{\alpha_G}{s_i} + \alpha_G\alpha_D\bigr)$, unstable whenever $\alpha_G / \alpha_D > s_i(r_i + \lambda_j(\tau))$ (alternating) or $\alpha_G / \alpha_D > \frac{s_i(r_i + \lambda_j(\tau))}{1 + \alpha_D s_i}$ (simultaneous).
+
+Second, for the normalized Burer--Monteiro parameterization $\sigma(Y) = Y Y^\dagger / \normF{Y}^2$ ($Y_* = \sum_{i=1}^k \sqrt{s_i}\ket{v_i}\bra{i}$) updated via $Y_{t+1} = Y_{\mathrm{raw}}/\normF{Y_{\mathrm{raw}}}$, $Y_{\mathrm{raw}} = Y_t + 2\alpha_G(D_{\mathrm{act}} - \Tr(D_{\mathrm{act}}\sigma_t)I)Y_t$ as in Section~\ref{sec:numerics}, the unitary orbit satisfies $Y_{\mathrm{unit}}'(0) = -iH_{ij}Y_* = \sqrt{s_i/2}\,U_0$, where $U_0 := -i\ket{v_j}\bra{i}$ ($\normF{U_0} = 1$, $\operatorname{Re}\Tr(Y_*^\dagger U_0) = 0$). Under the induced coordinate relation $\varphi = \sqrt{s_i/2}\,\vartheta$, expanding $Y(\varphi) = Y_* + \varphi U_0$ yields $\sigma(Y(\varphi)) = \sigma_* + \varphi\sqrt{2 s_i}\,E_0 + \mathcal O(\varphi^2)$, $(D_* - \Tr(D_*\sigma)I)Y(\varphi) = \varphi U_0 + \mathcal O(\varphi^2)$, and $2\alpha_G \delta E_0 Y_* = \alpha_G\sqrt{2 s_i}\,\delta\, U_0$ (sphere normalization adds only $\mathcal O(\varphi^2+\delta^2)$). The linearized map on $(\varphi, \delta)$ has exact Jacobians
+{\setlength{\arraycolsep}{2.5pt}
+\begin{equation*}
+    J_{\mathrm{sim, BM}}^{(i,j)} = \begin{pmatrix} 1 + 2\alpha_G & \alpha_G\sqrt{2 s_i} \\ -\alpha_D m_{ij}\sqrt{2 s_i} & m_{ij} \end{pmatrix},
+\end{equation*}
+\begin{multline*}
+    J_{\mathrm{alt, BM}}^{(i,j)} =\\
+    \begin{pmatrix} 1 + 2\alpha_G - 2\alpha_G\alpha_D m_{ij} s_i & \alpha_G m_{ij}\sqrt{2 s_i} \\ -\alpha_D m_{ij}\sqrt{2 s_i} & m_{ij} \end{pmatrix},
+\end{multline*}}
+with determinants $\det J_{\mathrm{alt, BM}}^{(i,j)} = m_{ij}(1 + 2\alpha_G)$ and $\det J_{\mathrm{sim, BM}}^{(i,j)} = m_{ij}(1 + 2\alpha_G + 2\alpha_G\alpha_D s_i)$. Thus Burer--Monteiro GDA is strictly linearly unstable whenever $\alpha_G / \alpha_D > \frac{r_i + \lambda_j(\tau)}{2}$ (alternating) or $\alpha_G / \alpha_D > \frac{r_i + \lambda_j(\tau)}{2(1 + \alpha_D s_i)}$ (simultaneous); on the Section~\ref{sec:numerics} benchmark at $\alpha_D = 0.32$, $\alpha_G = 0.16$ ($\alpha_G/\alpha_D = 0.50 \gg 0.0129$), this yields $\det J_{\mathrm{alt, BM}}^{(1,3)} \approx 1.31 > 1$.
+\end{remark}
+
+\subsection{Nested Two-Timescale Protocol and Adaptive Subspace Locking}
+
+To achieve provable stabilization with constant step sizes, we formulate a \textbf{Nested Two-Timescale qGAN with Moreau Smoothing and Adaptive Subspace Locking}. In Stage~1, the discriminator maximizes the $\eta_D$-strongly concave Moreau-smoothed payoff ($\eta_D > 0$):
+\begin{equation}
+    \label{eq:moreau_payoff}
+    u_{\eta_D}(\sigma_\theta, D) = \Tr\bigl(D(\tau - \sigma_\theta)\bigr) - \frac{\eta_D}{2}\normF{D - \tfrac{1}{2}I}^2,
+\end{equation}
+which admits a unique, $\eta_D^{-1}$-Lipschitz best response $D_*^{(\eta_D)}(\sigma) = \Pi_{\AllEffects}\bigl(\tfrac{1}{2}I + \eta_D^{-1}(\tau - \sigma)\bigr)$ and a $C^1$-smooth envelope $\Delta_{\eta_D}(\sigma, \tau) := \max_{D \in \AllEffects} u_{\eta_D}(\sigma, D)$. At each outer step $t \ge 0$, the discriminator is warm-started from the previous outer step ($D_t^{(0)} := D_{t-1}^{(n_D)}$, with $D_0^{(0)} \in \AllEffects$), performs $n_D \ge 1$ nested projected ascent steps, and updates the slow generator parameters:
+\begin{multline}
+\label{eq:fast_d}
+    D_t^{(j+1)} = \Pi_{\AllEffects}\Bigl(D_t^{(j)} + \alpha_D \nabla_D u_{\eta_D}(\sigma_{\theta_t}, D_t^{(j)})\Bigr),\\ j=0,\dots,n_D-1,
+\end{multline}
+\begin{equation}
+\label{eq:slow_g}
+    \theta_{t+1} = \theta_t + \alpha_G \Tr\bigl(D_t^{(n_D)} \nabla_\theta \sigma_{\theta_t}\bigr).
+\end{equation}
+Because $-u_{\eta_D}(\sigma_\theta, \cdot)$ is $\eta_D$-strongly convex and $\eta_D$-smooth (its gradient $-\nabla_D u_{\eta_D}$ is $\eta_D$-strongly monotone and $\eta_D$-Lipschitz, while $\nabla_D u_{\eta_D}$ is $\eta_D$-strongly antimonotone), any inner step $\alpha_D \in (0, 2/\eta_D)$ contracts the distance to $D_*^{(\eta_D)}(\sigma_{\theta_t})$ geometrically by $\rho_{\mathrm{in}} := |1 - \alpha_D \eta_D|^{n_D} < 1$ per outer iteration.
+
+In Stage~2, once the generator enters a neighborhood of $\OptSet$, the protocol locks $D_{\mathrm{locked}} = I - P_k$ as a \emph{subspace-verification gate} and transitions to Riemannian/parameter evolution on the smooth set-distance objective with residual centering:
+\begin{equation}
+    \label{eq:lock_obj}
+    \mathcal J_{\mathrm{lock}}(\sigma) = \mathcal L_{\mathrm{set}}(\sigma) + \mu_{\mathrm{ent}}\, C(\sigma),
+\end{equation}
+where $C(\sigma) := \normF{P_k(\sigma - \tau)P_k - \frac{T_k(\tau)}{k}P_k}^2$ and $\mu_{\mathrm{ent}} > 0$.
+
+\begin{theorem}[Constant-Step Tracking, Ergodic Stationarity, and Local Contraction of $\mathcal J_{\mathrm{lock}}$]
+\label{thm:two_timescale}
+Assume $\tau \succ 0$ with $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau) > 0$. Suppose the smooth generator map $\theta \mapsto \sigma_\theta \in \mathcal S \subseteq \mathcal M_k$ is $L_1$-Lipschitz ($\normF{\nabla_\theta \sigma_\theta} \le L_1$) with $L_2$-Lipschitz Jacobian, so $\Phi(\theta) := \Delta_{\eta_D}(\sigma_\theta, \tau)$ is $L_{\mathrm{env}}$-smooth with $L_{\mathrm{env}} = \mathcal O(L_2 + L_1^2/\eta_D)$. Then:
+\begin{enumerate}
+    \item \textbf{Stage~1 (Tracking and Ergodic Stationarity):} For the single-step GDA regime ($n_D = 1$) with global smoothness $L = \mathcal O(L_1 + L_2 + \eta_D)$, Lin, Jin, and Jordan~\cite{Lin2020} guarantee $\min_{0 \le t < T}\|\nabla_\theta \Phi(\theta_t)\|_2 \le \varepsilon$ under $\alpha_D = \Theta(1/L)$ and $\alpha_G / \alpha_D = \Theta(\eta_D^2 / L^2)$ in $\mathcal O(\kappa^2 \varepsilon^{-2})$ iterations ($\kappa = L/\eta_D$). More generally, for the warm-started $n_D$-step nested algorithm~\eqref{eq:fast_d}--\eqref{eq:slow_g} with $\alpha_D \in (0, 2/\eta_D)$ ($\rho_{\mathrm{in}} = |1 - \alpha_D\eta_D|^{n_D} < 1$), the tracking error $e_t := \normF{D_t^{(n_D)} - D_*^{(\eta_D)}(\sigma_{\theta_t})}$ satisfies
+    \begin{equation}
+        \label{eq:tracking_rec}
+        e_t \le \rho_{\mathrm{in}} e_{t-1} + \frac{\rho_{\mathrm{in}} L_1}{\eta_D}\|\theta_t - \theta_{t-1}\|_2,
+    \end{equation}
+    and for any constant outer step size satisfying
+    \begin{multline}
+        \label{eq:rate_ratio}
+        \alpha_G \le
+        \begin{cases}
+            \frac{1}{2L_{\mathrm{env}}}, \quad \rho_{\mathrm{in}} = 0\ (\alpha_D = 1/\eta_D),\\[8pt]
+            \min\Bigl\{\frac{1}{2L_{\mathrm{env}}},\; \frac{\eta_D(1 - \rho_{\mathrm{in}}^2)}{2 L_1^2 \rho_{\mathrm{in}}\sqrt{1 + \rho_{\mathrm{in}}^2}}\Bigr\},\\
+            \quad\qquad\qquad\qquad\quad \rho_{\mathrm{in}} \in (0, 1),
+        \end{cases}
+    \end{multline}
+    the algorithm achieves the ergodic stationarity guarantee $\min_{0 \le t < T}\|\nabla_\theta \Delta_{\eta_D}(\sigma_{\theta_t}, \tau)\|_2 \le {\left(\frac{1}{T}\sum_{t=0}^{T-1}\|\nabla_\theta \Delta_{\eta_D}(\sigma_{\theta_t}, \tau)\|_2^2\right)^{1/2} = \mathcal O(T^{-1/2})}$.
+
+    \item \textbf{Stage~2 (Local Strong Convexity and Contraction of $\mathcal J_{\mathrm{lock}}$):} At the Johnston--Li analytical center $\sigma_{\mathrm{center}} = P_k \tau P_k + \frac{T_k(\tau)}{k} P_k$~\cite{Johnston2026}, the Riemannian Hessian of $\mathcal J_{\mathrm{lock}}$ on $\mathcal M_k$ equals
+    \begin{multline}
+        \label{eq:hess_jlock}
+        \Hess \mathcal J_{\mathrm{lock}}(\sigma_{\mathrm{center}}) = 2\,\Pi_{\mathrm{off}} + 2\mu_{\mathrm{ent}}\,\Pi_{\mathrm{in}}\\ \succeq 2\min(1, \mu_{\mathrm{ent}})\,\mathrm{Id} \succ 0.
+    \end{multline}
+    Hence $\mathcal J_{\mathrm{lock}}$ is geodesically strongly convex and obeys a strict local PL inequality on a geodesic ball $B_{\mathcal M_k}(\sigma_{\mathrm{center}}, r_0)$ containing a nonempty sublevel set $\{\sigma \in \mathcal M_k : \mathcal J_{\mathrm{lock}}(\sigma) < c_0\}$. Under the conditional basin hypothesis that a Stage~1 trajectory avoids orthogonal saddles, activates adaptive locking
+    \begin{multline}
+        \label{eq:locking_threshold}
+        \Tr\bigl((I - P_k)\sigma_{\theta_t}\bigr) \le 0.6\,T_k(\tau) \quad \text{or}\\
+        \Bigl(\Tr\bigl((I - P_k)\sigma_{\theta_t}\bigr) \le 1.25\,T_k(\tau) \ \text{and}\\ \normF{P_k D_t^{(n_D)} P_k} < 0.45\Bigr),
+    \end{multline}
+    and enters the sublevel neighborhood $\{\mathcal J_{\mathrm{lock}} < c_0\}$, the continuous Stage~2 state-space Riemannian gradient flow $\dot\sigma_t = -\grad\mathcal J_{\mathrm{lock}}(\sigma_t)$ contracts exponentially onto $\sigma_{\mathrm{center}}$ with $\Delta(\sigma_t, \tau) \to T_k(\tau)$ (and retracted discrete updates inherit linear contraction whenever the step size is sufficiently small relative to the local smoothness and retraction curvature on $\{\mathcal J_{\mathrm{lock}} < c_0\}$). For parameterized Stage~2 evolution in $\theta$-coordinates, the same local exponential contraction holds provided $\exists\,\theta_{\mathrm{center}} \in \mathbb R^p$ such that $\sigma_{\theta_{\mathrm{center}}} = \sigma_{\mathrm{center}}$ and $\theta \mapsto \sigma_\theta$ is a local immersion (trivial differential kernel) around $\theta_{\mathrm{center}}$. (Alternatively, executing Stage~2 sequentially—minimizing $\mathcal L_{\mathrm{set}}$ alone inside $\mathcal B_\delta(\OptSet)$ via Theorem~\ref{thm:pl_inequality} to reach $\OptSet$, followed by minimizing $C(\sigma)$ within $\OptSet$—achieves global convergence across the entire invariant tube $\mathcal B_\delta(\OptSet)$.)
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For Part~1, by Danskin's theorem~\cite{Danskin1967}, $\Phi(\theta) = \Delta_{\eta_D}(\sigma_\theta, \tau)$ is $C^1$-smooth with $g_t := \nabla_\theta\Phi(\theta_t) = -\Tr\bigl(D_*^{(\eta_D)}(\sigma_{\theta_t})\nabla_\theta\sigma_{\theta_t}\bigr)$. Because $D \mapsto D + \alpha_D\nabla_D u_{\eta_D}(\sigma_{\theta_t}, D)$ is a $\gamma_D$-contraction ($\gamma_D = |1 - \alpha_D\eta_D| < 1$) around $D_*^{(\eta_D)}(\sigma_{\theta_t})$ and $\Pi_{\AllEffects}$ is non-expansive, $n_D$ nested steps from warm start $D_t^{(0)} = D_{t-1}^{(n_D)}$ give $e_t \le \rho_{\mathrm{in}} \normF{D_{t-1}^{(n_D)} - D_*^{(\eta_D)}(\sigma_{\theta_t})}$. When $\rho_{\mathrm{in}} = 0$ ($\alpha_D = 1/\eta_D$), $e_t \equiv 0$ identically for all $t \ge 0$, so standard $L_{\mathrm{env}}$-smooth gradient descent gives $\frac{1}{T}\sum_{t=0}^{T-1}\|g_t\|_2^2 \le \frac{2(\Phi(\theta_0) - \Phi_{\min})}{\alpha_G T}$ for $\alpha_G \le \frac{1}{2L_{\mathrm{env}}}$. For $\rho_{\mathrm{in}} \in (0, 1)$, the triangle inequality, $\eta_D^{-1}$-Lipschitzness of $D_*^{(\eta_D)}$, and $\normF{\sigma_{\theta_t} - \sigma_{\theta_{t-1}}} \le L_1\|\theta_t - \theta_{t-1}\|_2$ yield~\eqref{eq:tracking_rec}. Applying $(a+b)^2 \le (1 + \beta)a^2 + (1 + \beta^{-1})b^2$ with $\beta = \frac{1 - \rho_{\mathrm{in}}^2}{2\rho_{\mathrm{in}}^2}$ gives
+\begin{equation*}
+    \sum_{t=0}^{T-1} e_t^2 \le \frac{2e_0^2}{1 - \rho_{\mathrm{in}}^2} + \frac{2\rho_{\mathrm{in}}^2(1 + \rho_{\mathrm{in}}^2)L_1^2}{(1 - \rho_{\mathrm{in}}^2)^2\eta_D^2}\sum_{t=1}^{T-1}\|\theta_t - \theta_{t-1}\|_2^2.
+\end{equation*}
+Writing $\theta_{t+1} - \theta_t = -\alpha_G \hat g_t$ with $\|\hat g_t - g_t\|_2 \le L_1 e_t$, the $L_{\mathrm{env}}$-smoothness descent lemma on $\Phi$ yields
+\begin{multline*}
+    \Phi(\theta_{t+1}) - \Phi(\theta_t) \le -\frac{\alpha_G}{2}\|g_t\|_2^2 + \frac{\alpha_G L_1^2}{2}e_t^2 \\ - \frac{1 - L_{\mathrm{env}}\alpha_G}{2\alpha_G}\|\theta_{t+1} - \theta_t\|_2^2.
+\end{multline*}
+Summing over $t = 0, \dots, T-1$ and substituting the bound on $\sum e_t^2$, condition~\eqref{eq:rate_ratio} cancels the $\|\theta_{t+1}-\theta_t\|_2^2$ terms non-positively, leaving
+\begin{multline*}
+    \frac{1}{T}\sum_{t=0}^{T-1}\|g_t\|_2^2 \le \frac{2(\Phi(\theta_0) - \Phi_{\min})}{\alpha_G T} + \frac{2L_1^2 e_0^2}{(1 - \rho_{\mathrm{in}}^2)T}\\ = \mathcal O(1/T).
+\end{multline*}
+
+For Part~2, because $T_k(\tau) > 0$, $\sigma_{\mathrm{center}} \in \relint\OptSet$ has padding eigenvalues $\frac{T_k(\tau)}{k} > 0$ on $\ran(P_k)$. In the ambient ball $\bigl\{X \in \mathcal L_{\mathrm{sa}}(\mathcal H) : \normop{X - \sigma_{\mathrm{center}}} < \frac{T_k(\tau)}{2k}\bigr\}$, $\Pi_{\OptSet}(X)$ never clips eigenvalues and simply shifts the trace of $A := P_k(X - \tau)P_k$ to $T_k(\tau)$ via $R_* = A - \frac{\Tr A - T_k(\tau)}{k}P_k$; since $\Tr(P_k\tau P_k) = 1 - T_k(\tau)$, we have $\Tr A - T_k(\tau) = \Tr(P_k X P_k) - (1 - T_k(\tau)) - T_k(\tau) = \Tr(P_k X P_k) - 1$, reducing $\mathcal L_{\mathrm{set}}(X)$ identically to the $C^\infty$ quadratic
+\begin{equation*}
+    \mathcal L_{\mathrm{set}}(X) = \normF{X - P_k X P_k}^2 + \frac{1}{k}\bigl(\Tr(P_k X P_k) - 1\bigr)^2.
+\end{equation*}
+Splitting $T_{\sigma_{\mathrm{center}}}\mathcal M_k = \mathcal T_{\mathrm{in}} \oplus \mathcal T_{\mathrm{off}}$ orthogonally into intra-subspace traceless operators $\mathcal T_{\mathrm{in}} = \{P_k A P_k : A=A^\dagger, \Tr A = 0\}$ and off-subspace operators $\mathcal T_{\mathrm{off}} = \{P_k B(I - P_k) + (I - P_k)B^\dagger P_k\}$, every $\xi = \xi_{\mathrm{in}} + \xi_{\mathrm{off}} \in T_{\sigma_{\mathrm{center}}}\mathcal M_k$ satisfies $\Tr(P_k \xi P_k) = \Tr(\xi_{\mathrm{in}}) = 0$. Since both ambient gradients vanish at $\sigma_{\mathrm{center}}$, namely
+\begin{equation*}
+    \nabla\mathcal L_{\mathrm{set}}(\sigma_{\mathrm{center}}) = \nabla C(\sigma_{\mathrm{center}}) = 0,
+\end{equation*}
+the second-fundamental-form term of the Riemannian Hessian vanishes identically, yielding $\Hess \mathcal L_{\mathrm{set}}(\sigma_{\mathrm{center}})[\xi, \xi] = 2\normF{\xi_{\mathrm{off}}}^2$ and $\Hess C(\sigma_{\mathrm{center}})[\xi, \xi] = 2\normF{\xi_{\mathrm{in}}}^2$, which proves~\eqref{eq:hess_jlock}. By continuity of the Riemannian Hessian on $\mathcal M_k$, $\Hess \mathcal J_{\mathrm{lock}}(\sigma) \succeq \min(1, \mu_{\mathrm{ent}})\,\mathrm{Id}$ on a geodesic neighborhood $B_{\mathcal M_k}(\sigma_{\mathrm{center}}, r_0)$ containing a nonempty sublevel set $\{\mathcal J_{\mathrm{lock}} < c_0\}$, ensuring geodesic strong convexity, a local PL inequality, and exponential contraction of the continuous gradient flow to $\sigma_{\mathrm{center}}$. When $\sigma_{\theta_{\mathrm{center}}} = \sigma_{\mathrm{center}}$ and $d\sigma_{\theta_{\mathrm{center}}}$ has trivial kernel ($\sigma_{\min}(d\sigma_{\theta_{\mathrm{center}}}) > 0$),
+\begin{multline*}
+    \Hess_\theta (\mathcal J_{\mathrm{lock}}\circ\sigma)(\theta_{\mathrm{center}})\\ = (d\sigma_{\theta_{\mathrm{center}}})^\dagger \Hess\mathcal J_{\mathrm{lock}}(\sigma_{\mathrm{center}})\, d\sigma_{\theta_{\mathrm{center}}} \succ 0,
+\end{multline*}
+giving local strong convexity in $\theta$-coordinates as well. The sequential Stage~2 alternative follows directly from Theorem~\ref{thm:pl_inequality} on $\mathcal B_\delta(\OptSet)$ and uniqueness of $R_{\mathrm{center}}$ on $\OptSet$.
+\end{proof}
+
+\begin{remark}[Invariance under Unit-Sphere Retraction in Stage~1]
+\label{rem:sphere_retraction}
+For the scale-invariant Burer--Monteiro parameterization $\sigma(Y) = Y Y^\dagger / \normF{Y}^2$ on the unit sphere $\normF{Y} = 1$, the Stage~1 step~\eqref{eq:slow_g} uses $\hat g_t = -2\bigl(D_t^{(n_D)} - \Tr(D_t^{(n_D)}\sigma_t)I\bigr)Y_t$. Because $0 \preceq D_t^{(n_D)} \preceq I$ and $\Tr(D_t^{(n_D)}\sigma_t) \in [0, 1]$, we have $\normop{D_t^{(n_D)} - \Tr(D_t^{(n_D)}\sigma_t)I} \le 1$ and hence $\normF{\hat g_t} \le 2\normF{Y_t} = 2$, alongside $\operatorname{Re}\Tr(Y_t^\dagger \hat g_t) = 0$. Along the unnormalized chord $Y_{\mathrm{raw}}(s) = Y_t - s\alpha_G \hat g_t$ ($s \in [0, 1]$), Pythagoras gives $\normF{Y_{\mathrm{raw}}(s)}^2 = 1 + s^2\alpha_G^2\normF{\hat g_t}^2 \ge 1$, so radial perturbations lie in $\ker D\sigma(Y)$ and $\normF{D\sigma(Y)[V]} \le 2\normF{V}/\normF{Y} \le 2\normF{V}$ ($L_1 = 2$) everywhere on the chord. Normalizing $Y_{t+1} := Y_{\mathrm{raw}}(1)/\normF{Y_{\mathrm{raw}}(1)}$ preserves both the quantum state ($\sigma(Y_{t+1}) = \sigma(Y_{\mathrm{raw}}(1))$) and the smoothed objective ($\Phi(Y_{t+1}) = \Phi(Y_{\mathrm{raw}}(1))$) identically. Consequently, the descent lemma $\Phi(Y_{t+1}) - \Phi(Y_t) = \Phi(Y_{\mathrm{raw}}(1)) - \Phi(Y_t)$ holds identically, and $\normF{\sigma(Y_{t+1}) - \sigma(Y_t)} = \normF{\sigma(Y_{\mathrm{raw}}(1)) - \sigma(Y_t)} \le L_1\normF{Y_{\mathrm{raw}}(1) - Y_t} = L_1\alpha_G\normF{\hat g_t}$ yields~\eqref{eq:tracking_rec} directly when replacing $\normF{\theta_t - \theta_{t-1}}$ by the pre-retraction Euclidean step length $\alpha_G\normF{\hat g_{t-1}}$, preserving $\normF{Y_t} = 1$ at every step with $L_1 = 2$ and $L_{\mathrm{env}} \le 2 + 12\alpha_G\normF{\hat g_t} + 4/\eta_D$ ($\le 82.08$ at $\alpha_G = 0.003$, $\eta_D = 0.05$).
+\end{remark}
+
+\begin{remark}[Choice of Centering Functional]
+Maximizing the total von Neumann entropy $\mathcal H(\sigma) = -\Tr(\sigma\log\sigma)$ over $\OptSet$ generally selects a boundary water-filling state on $\partial\OptSet$ whenever $\lambda_1(\tau) - \lambda_k(\tau) > T_k(\tau)/k$ (e.g., on the 3-qubit Heisenberg benchmark at $k=2$, water-filling gives spectrum $(0.7126, 0.2874)$ on $\partial\OptSet$, whereas $\sigma_{\mathrm{center}}$ has spectrum $(0.7253, 0.2747)$). Centering specifically onto $\sigma_{\mathrm{center}}$ therefore requires regularizing the \emph{padding remainder} $R = P_k(\sigma - \tau)P_k$—via $C(\sigma)$ in~\eqref{eq:lock_obj} or the log-determinant barrier $-\mu_{\mathrm{ent}}\log\det_{\ran P_k}(R)$ of~\cite{Naidenko2026geom}—rather than the unshifted state entropy $\mathcal H(\sigma)$.
+\end{remark}
+
+\section{Macroscopic Block-Anderson and Quantum Chemistry Screening}
+\label{sec:chemistry}
+
+In~\cite{Naidenko2026screen} (Proposition~5.2), macroscopic pre-flight screening for Gibbs targets $\tau_\beta = e^{-\beta H}/Z(\beta)$ was scaled to $m \ge 100$ qubits for 1D chains using single-site Anderson splits and $2\times 2$ transfer matrices. Here, we extend this certified screening architecture to frustrated 2D spin lattices and fermionic quantum chemistry active spaces without full diagonalization.
+
+\subsection{2D Plaquette-Block Anderson Lower Bounds}
+
+Consider a 2D quantum spin lattice on $m$ qubits of bounded vertex degree governed by a local Hamiltonian $H = \sum_{\langle i, j\rangle} J_{ij} \vec\sigma_i \cdot \vec\sigma_j + \sum_i \vec h_i \cdot \vec\sigma_i$. Naive single-bond Anderson bounds are severely loose on geometrically frustrated lattices because local singlet energies cannot be saturated simultaneously across triangles or plaquettes.
+
+\begin{proposition}[2D Plaquette-Decomposed Anderson Bound]
+\label{prop:2d_anderson}
+Fix $\beta > 0$. Decompose the bounded-degree 2D lattice into a covering of overlapping $\mathcal O(1)$-qubit plaquettes $\mathcal C_1, \dots, \mathcal C_P$ (e.g., $2 \times 2$ four-qubit plaquettes) such that every bond $\langle i,j\rangle$ and site $i$ lies in $c_{ij} := |\{p : \{i,j\} \subseteq \mathcal C_p\}| \ge 1$ and $c_i := |\{p : i \in \mathcal C_p\}| \ge 1$ plaquettes, respectively, with bounded maximum multiplicity $c_{\max} := \max_{i,j}\{c_{ij}, c_i\} = \mathcal O(1)$. Define each local plaquette operator with per-bond and per-site covering weights
+\[
+    H_{\mathcal C_p} := \sum_{\langle i,j\rangle \subseteq \mathcal C_p} \frac{J_{ij}}{c_{ij}}\,\vec\sigma_i\cdot\vec\sigma_j + \sum_{i \in \mathcal C_p} \frac{1}{c_i}\,\vec h_i\cdot\vec\sigma_i,
+\]
+so that $H = \sum_{p=1}^P H_{\mathcal C_p}$ identically, and let $E_{\min}(H_{\mathcal C_p})$ be the ground-state energy of $H_{\mathcal C_p}$ (computable classically in $\mathcal O(1)$ time on $\le 4$ qubits). Then:
+\begin{enumerate}
+    \item The macroscopic ground-state energy satisfies the extensive lower bound
+    \begin{equation}
+        \label{eq:2d_anderson_ground}
+        E_1(H) \ge E_1^{\mathrm{plaq}} := \sum_{p=1}^P E_{\min}(H_{\mathcal C_p}),
+    \end{equation}
+    evaluated in $\mathcal O(P) = \mathcal O(m)$ classical time.
+    \item Partition the lattice into disjoint $\mathcal O(1)$-sized blocks $\{\mathcal B_b\}_{b=1}^B$ (e.g., non-overlapping $2\times 2$ plaquettes and boundary dimers) with local block Hamiltonians $H_{\mathcal B_b}$ and factorized trial Gibbs state $\rho_{\mathrm{trial}}(\beta_{\mathrm{var}}) = \bigotimes_{b=1}^B e^{-\beta_{\mathrm{var}} H_{\mathcal B_b}}/Z_{\mathcal B_b}(\beta_{\mathrm{var}})$ ($\beta_{\mathrm{var}} > 0$). Under bounded lattice degree, fixed block size, and $c_{\max} = \mathcal O(1)$, evaluating $S_{\mathrm{nat}}(\rho_{\mathrm{trial}}) = \sum_b S_{\mathrm{nat}}(\rho_{\mathcal B_b})$ and $\Tr(\rho_{\mathrm{trial}} H)$ in $\mathcal O(m)$ classical time (using factorized single-site expectations $\langle\vec\sigma_i\rangle_{\mathcal B_b}\cdot\langle\vec\sigma_j\rangle_{\mathcal B_{b'}}$ on inter-block bonds), the Gibbs--Bogoliubov variational bound $Z(\beta) \ge Z_{\mathrm{GB}}(\beta) := \exp\bigl(S_{\mathrm{nat}}(\rho_{\mathrm{trial}}) - \beta \Tr(\rho_{\mathrm{trial}} H)\bigr)$ yields the certified expressibility floor
+    \begin{equation}
+        \label{eq:2d_gibbs_tail}
+        T_K(\tau_\beta) \ge \max\left\{0,\; 1 - K\,\frac{e^{-\beta E_1^{\mathrm{plaq}}}}{Z_{\mathrm{GB}}(\beta)}\right\}.
+    \end{equation}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Because every bond $\langle i,j\rangle$ appears in $c_{ij}$ plaquettes with weight $1/c_{ij}$ and every site $i$ appears in $c_i$ plaquettes with weight $1/c_i$, summing yields $\sum_{p=1}^P H_{\mathcal C_p} = H$ identically. Let $\ket{\psi}$ be the exact normalized ground state of $H$; linearity gives $E_1(H) = \sum_{p=1}^P \bra{\psi}H_{\mathcal C_p}\ket{\psi} \ge \sum_{p=1}^P E_{\min}(H_{\mathcal C_p})$, proving~\eqref{eq:2d_anderson_ground}. Under bounded degree and bounded $c_{\max}$, $P = \mathcal O(m)$ and each cluster has $\mathcal O(1)$ dimension, giving $\mathcal O(m)$ complexity. For~\eqref{eq:2d_gibbs_tail}, Gibbs' variational principle (Klein's inequality $D(\rho_{\mathrm{trial}}\|\tau_\beta) \ge 0$, cf.~\cite{Naidenko2026screen}) establishes $\ln Z(\beta) \ge S_{\mathrm{nat}}(\rho_{\mathrm{trial}}) - \beta\Tr(\rho_{\mathrm{trial}} H)$ for any density matrix $\rho_{\mathrm{trial}}$ ($S_{\mathrm{nat}}(\rho) = -\Tr(\rho\ln\rho)$). Factorizing $\rho_{\mathrm{trial}}$ over disjoint $\mathcal O(1)$-sized blocks on a bounded-degree lattice yields $\mathcal O(m)$ exact evaluation while preserving intra-block quantum singlet correlations. Since $\beta > 0$, $E_1(H) \ge E_1^{\mathrm{plaq}}$ implies $e^{-\beta E_1(H)} \le e^{-\beta E_1^{\mathrm{plaq}}}$; combining with $Z(\beta) \ge Z_{\mathrm{GB}}(\beta)$ and $T_K(\tau_\beta) \ge 1 - K\lambda_1(\tau_\beta) = 1 - K e^{-\beta E_1(H)}/Z(\beta)$ proves~\eqref{eq:2d_gibbs_tail}.
+\end{proof}
+
+\subsection{Quantum Chemistry Active-Space Screening via Canonical 2-RDM SDP}
+
+In quantum chemistry, preparing thermal states of molecular electronic Hamiltonians (e.g., active spaces in Complete Active Space Self-Consistent Field, CASSCF) via variational circuits or qGANs requires specifying the active space size ($N_{\mathrm{orb}}$ real spatial molecular orbitals, $m = 2 N_{\mathrm{orb}}$ spin-orbitals, and $N_{\mathrm{elec}} \ge 2$ active electrons)~\cite{Helgaker2000}. Before allocating quantum hardware, one seeks a certified polynomial-time answer to whether $a$ ancillas ($K = 2^a$) suffice to reach tolerance $\epsilon$.
+
+Working in a basis of real spatial orbitals so that $h_{pq} = h_{qp} \in \mathbb R$ and $(ab|cd)_{\mathrm{spin}} := \delta_{\sigma_a,\sigma_b}\delta_{\sigma_c,\sigma_d}(a_{\mathrm{sp}} b_{\mathrm{sp}} | c_{\mathrm{sp}} d_{\mathrm{sp}}) \in \mathbb R$, the electronic Hamiltonian on the $\binom{m}{N_{\mathrm{elec}}}$-dimensional fixed-particle subspace $\mathcal H_{N_{\mathrm{elec}}}$ is
+\begin{multline}
+    \label{eq:chem_H}
+    H = E_{\mathrm{core}} I + \sum_{pq} h_{pq} a_p^\dagger a_q\\ + \frac{1}{2}\sum_{pqrs} (pq|rs)_{\mathrm{spin}}\, a_p^\dagger a_r^\dagger a_s a_q,
+\end{multline}
+where $E_{\mathrm{core}}$ is the nuclear and frozen-core scalar energy and $\tau_\beta = e^{-\beta H}/Z_{N_{\mathrm{elec}}}(\beta)$ is the canonical thermal state on $\mathcal H_{N_{\mathrm{elec}}}$. Direct full configuration interaction (FCI) diagonalization scales as $\binom{m}{N_{\mathrm{elec}}}$, becoming prohibitive beyond $N_{\mathrm{orb}} \approx 16$.
+
+Let $\mathcal I_2 = \{(p,q) : 0 \le p < q < m\}$ denote the antisymmetric pair basis of dimension $M_2 = \binom{m}{2}$. For any real density operator on $\mathcal H_{N_{\mathrm{elec}}}$, let $D \in \mathbb R^{M_2 \times M_2}$ be the real symmetric two-particle reduced density matrix $D_{(p,q),(r,s)} = \Tr(a_p^\dagger a_q^\dagger a_s a_r \rho)$ (generalizing straightforwardly to Hermitian $D$ and $h_{rp}$ in complex orbital bases). Extend $D$ antisymmetrically to all $a,b,c,d \in \{0,\dots,m-1\}$ via $\Gamma_{ab,cd} := \operatorname{sgn}(a,b)\operatorname{sgn}(c,d)\, D_{\{a,b\},\{c,d\}}$ (vanishing if $a=b$ or $c=d$, where $\operatorname{sgn}(a,b) = +1$ for $a<b$ and $-1$ for $a>b$). For $N_{\mathrm{elec}} \ge 2$, the contracted 1-RDM is $\gamma_{p,r}(D) = \frac{1}{N_{\mathrm{elec}}-1}\sum_{q=0}^{m-1}\Gamma_{pq,rq}$, and the $M_2 \times M_2$ symmetric reduced Hamiltonian $H_{\mathrm{red}}$ satisfying $\Tr(H\rho) = E_{\mathrm{core}} + \Tr(H_{\mathrm{red}} D)$ has entries (for $p<q, r<s$)
+\begin{align*}
+    (H_{\mathrm{red}})_{(p,q),(r,s)}
+    &= \frac{1}{N_{\mathrm{elec}} - 1}\bigl(h_{pr}\delta_{qs} - h_{ps}\delta_{qr}\\
+    &\qquad\qquad\quad - h_{qr}\delta_{ps} + h_{qs}\delta_{pr}\bigr)\\
+    &\quad + \frac{1}{2}\bigl[(pr|qs)_{\mathrm{spin}} - (ps|qr)_{\mathrm{spin}}\\
+    &\qquad - (qr|ps)_{\mathrm{spin}} + (qs|pr)_{\mathrm{spin}}\bigr].
+\end{align*}
+Likewise, the two-hole matrix $Q(D) = I_{M_2} + \mathcal L_Q(D) \in \mathbb R^{M_2 \times M_2}$ and particle-hole matrix $G(D) = \mathcal L_G(D) \in \mathbb R^{m^2 \times m^2}$ are explicit affine maps of $D$:
+\begin{align*}
+    Q(D)_{(p,q),(r,s)} &= \delta_{pr}\delta_{qs} - \delta_{pr}\gamma_{s,q} + \delta_{ps}\gamma_{r,q}\\
+    &\quad + \delta_{qr}\gamma_{s,p} - \delta_{qs}\gamma_{r,p} + D_{(r,s),(p,q)},\\
+    G(D)_{(p,q),(r,s)} &= \delta_{qs}\gamma_{p,r} + \Gamma_{ps,qr}.
+\end{align*}
+
+\begin{theorem}[Certified Molecular Active-Space Tail Bound via Canonical 2-RDM SDP]
+\label{thm:chem_rdm}
+Fix $\beta > 0$, assume real spatial orbitals, and let $N_{\mathrm{elec}} \ge 2$. Then:
+\begin{enumerate}
+    \item The fixed-$N_{\mathrm{elec}}$ ground-state energy $E_1(H)$ is bounded below by Mazziotti's polynomial-time semidefinite programming relaxation~\cite{Mazziotti2006,Mazziotti2011}:
+    \begin{equation}
+    \label{eq:rdm_sdp}
+    \begin{aligned}
+        E_1(H) \ge E_1^{\mathrm{2RDM}} := E_{\mathrm{core}} + \min_{D} \Tr(H_{\mathrm{red}} D)\\
+        \text{s.t.}\quad \Tr(D) = \frac{N_{\mathrm{elec}}(N_{\mathrm{elec}} - 1)}{2},\\
+        D \succeq 0,\quad Q(D) \succeq 0,\quad G(D) \succeq 0.
+    \end{aligned}
+    \end{equation}
+    Furthermore, let $(\tilde Y_D \in \mathbb R^{M_2\times M_2},\; \tilde Y_Q \in \mathbb R^{M_2\times M_2},\; \tilde Y_G \in \mathbb R^{m^2\times m^2})$ be numerical symmetric dual multipliers obtained by projecting finite-precision ADMM dual iterates onto the PSD cones and shifting each matrix by $+\delta_X I$ ($X \in \{D, Q, G\}$). Let $\tilde R_{\mathrm{dual}}$ denote the numerically assembled matrix $H_{\mathrm{red}} - \tilde Y_D - \mathcal L_Q^*(\tilde Y_Q) - \mathcal L_G^*(\tilde Y_G)$. Assuming that $\delta_X$ bounds the eigensolver backward error on $\tilde Y_X$ (ensuring exact $\tilde Y_D, \tilde Y_Q, \tilde Y_G \succeq 0$), $\delta_{\mathrm{asm}} \ge \normop{\tilde R_{\mathrm{dual}} - R_{\mathrm{dual}}}$, $\delta_{\mathrm{eig}} \ge |\tilde\lambda_{\min}(\tilde R_{\mathrm{dual}}) - \lambda_{\min}(\tilde R_{\mathrm{dual}})|$, and $\delta_{\mathrm{tr}} \ge |\widetilde{\Tr}(\tilde Y_Q) - \Tr(\tilde Y_Q)|$, setting $\delta_{\mathrm{rem}} := \delta_{\mathrm{asm}} + \delta_{\mathrm{eig}}$ and $\nu_{\mathrm{cert}} := \tilde\lambda_{\min}(\tilde R_{\mathrm{dual}}) - \delta_{\mathrm{rem}}$ yields an exact lower bound conditionally on those error bounds:
+    \begin{multline}
+        \label{eq:dual_cert}
+        E_{\mathrm{dual}} := E_{\mathrm{core}} + \nu_{\mathrm{cert}} \frac{N_{\mathrm{elec}}(N_{\mathrm{elec}} - 1)}{2}\\ - \bigl(\widetilde{\Tr}(\tilde Y_Q) + \delta_{\mathrm{tr}}\bigr) \le E_1(H).
+    \end{multline}
+    \item Let $H_0 = \sum_{p=1}^m \varepsilon_p a_p^\dagger a_p$ be the canonical Hartree--Fock mean-field Hamiltonian restricted to $\mathcal H_{N_{\mathrm{elec}}}$, with exact canonical $N_{\mathrm{elec}}$-electron partition function
+    \begin{equation}
+        \label{eq:canonical_zmf}
+        Z_{\mathrm{MF}, N_{\mathrm{elec}}}(\beta) = [z^{N_{\mathrm{elec}}}] \prod_{p=1}^{m} \bigl(1 + z e^{-\beta \varepsilon_p}\bigr),
+    \end{equation}
+    and canonical thermal state $\tau_{\mathrm{MF}, N_{\mathrm{elec}}} = e^{-\beta H_0}/Z_{\mathrm{MF}, N_{\mathrm{elec}}}(\beta)$. Both $Z_{\mathrm{MF}, N_{\mathrm{elec}}}(\beta)$ and $\Tr\bigl(\tau_{\mathrm{MF}, N_{\mathrm{elec}}}(H - H_0)\bigr)$ are computable exactly in $\mathcal O(m^3 N_{\mathrm{elec}})$ classical time via elementary symmetric polynomial dynamic programming.
+    \item For any circuit with $a$ ancillas ($K = 2^a$) and any valid lower bound $E_{\mathrm{cert}} \in \{E_1^{\mathrm{2RDM}}, E_{\mathrm{dual}}\}$, the canonical thermal spectral tail obeys
+    \begin{multline}
+        \label{eq:chem_tail_bound}
+        T_K(\tau_\beta) \ge \max\Bigl\{0,\; 1\\ - 2^a\,\frac{e^{-\beta E_{\mathrm{cert}}}}{Z_{\mathrm{MF}, N_{\mathrm{elec}}}(\beta)\,e^{-\beta \Tr(\tau_{\mathrm{MF}, N_{\mathrm{elec}}} (H - H_0))}}\Bigr\}.
+    \end{multline}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By definition of $H_{\mathrm{red}}$, $\Tr(H\rho) = E_{\mathrm{core}} + \Tr(H_{\mathrm{red}} D)$ holds for all $\rho$ on $\mathcal H_{N_{\mathrm{elec}}}$. Relaxing exact $N$-representability to $D, Q(D), G(D) \succeq 0$ enlarges the feasible set, giving $E_1^{\mathrm{2RDM}} \le E_1(H)$. Because the matrix dimensions of $D, Q$, and $G$ scale as $M_2 = \mathcal O(N_{\mathrm{orb}}^2)$ and $m^2 = \mathcal O(N_{\mathrm{orb}}^2)$, each symmetric eigendecomposition or matrix-factorization step in Mazziotti's boundary-point or rank-factorized first-order SDP~\cite{Mazziotti2011} requires $\mathcal O\bigl((N_{\mathrm{orb}}^2)^3\bigr) = \mathcal O(N_{\mathrm{orb}}^6)$ operations per iteration (compared to $\mathcal O(N_{\mathrm{orb}}^{12})$ for generic interior-point Newton steps). For~\eqref{eq:dual_cert}, under the assumed error bounds the shifts ensure $\tilde Y_D, \tilde Y_Q, \tilde Y_G \succeq 0$, while Weyl's inequality gives
+\begin{multline*}
+    \lambda_{\min}(R_{\mathrm{dual}}) \ge \lambda_{\min}(\tilde R_{\mathrm{dual}}) - \delta_{\mathrm{asm}}\\ \ge \tilde\lambda_{\min}(\tilde R_{\mathrm{dual}}) - \delta_{\mathrm{eig}} - \delta_{\mathrm{asm}} = \nu_{\mathrm{cert}},
+\end{multline*}
+so $S := R_{\mathrm{dual}} - \nu_{\mathrm{cert}} I_{M_2} \succeq 0$ exactly. For any primal-feasible $D$ (hence $D, Q(D), G(D) \succeq 0$ and $\Tr D = c_N := \frac{N_{\mathrm{elec}}(N_{\mathrm{elec}}-1)}{2}$), we have
+\begin{multline*}
+    \Tr(H_{\mathrm{red}} D) - \nu_{\mathrm{cert}} c_N + \Tr(\tilde Y_Q) = \Tr(S D)\\ + \Tr(\tilde Y_D D)
+    + \Tr\bigl(\tilde Y_Q (I_{M_2} + \mathcal L_Q(D))\bigr)\\ + \Tr\bigl(\tilde Y_G \mathcal L_G(D)\bigr) \ge 0,
+\end{multline*}
+and substituting $\Tr(\tilde Y_Q) \le \widetilde{\Tr}(\tilde Y_Q) + \delta_{\mathrm{tr}}$ establishes $E_{\mathrm{dual}} \le E_1(H)$.
+
+In the canonical $N_{\mathrm{elec}}$-electron sector $\mathcal H_{N_{\mathrm{elec}}}$, the partition function of $H_0 = \sum_{p=1}^m \varepsilon_p n_p$ ($n_p = a_p^\dagger a_p$) is the coefficient of $z^{N_{\mathrm{elec}}}$ in $\prod_{p=1}^m (1 + z e^{-\beta\varepsilon_p})$, i.e., the elementary symmetric polynomial $e_{N_{\mathrm{elec}}}(w)$ in $w_p = e^{-\beta\varepsilon_p}$. Similarly, the exact canonical 1-RDM and diagonal 2-RDM entries of $\tau_{\mathrm{MF}, N_{\mathrm{elec}}}$ are $\langle n_p\rangle = w_p e_{N_{\mathrm{elec}}-1}(w_{\setminus p})/e_{N_{\mathrm{elec}}}(w)$ and $\langle n_p n_q\rangle = w_p w_q e_{N_{\mathrm{elec}}-2}(w_{\setminus\{p,q\}})/e_{N_{\mathrm{elec}}}(w)$ ($p \neq q$), evaluating $\Tr\bigl(\tau_{\mathrm{MF}, N_{\mathrm{elec}}}(H - H_0)\bigr)$ in $\mathcal O(m^3 N_{\mathrm{elec}})$ operations without FCI enumeration. Applying the Peierls--Bogoliubov inequality on $\mathcal H_{N_{\mathrm{elec}}}$ gives $Z_{N_{\mathrm{elec}}}(\beta) \ge Z_{\mathrm{MF}, N_{\mathrm{elec}}}(\beta) e^{-\beta \Tr(\tau_{\mathrm{MF}, N_{\mathrm{elec}}}(H - H_0))}$, which together with $\beta > 0$ and $T_K(\tau_\beta) \ge 1 - 2^a e^{-\beta E_1(H)}/Z_{N_{\mathrm{elec}}}(\beta)$ yields~\eqref{eq:chem_tail_bound}.
+\end{proof}
+
+\section{Numerical Demonstrations}
+\label{sec:numerics}
+
+\begin{figure*}[tbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{convergence_comparison.pdf}
+    \caption{Dynamical convergence, adversarial stabilization, and molecular screening benchmarks:
+    (a) Retracted Riemannian gradient descent on $\mathcal L_{\mathrm{set}}(\sigma_t)$ over $\mathcal M_2$ ($d=8, k=2$, $6$ random initializations) on the 3-qubit Heisenberg benchmark at step size $\eta = 0.08$: both $\mathcal L_{\mathrm{set}}(\sigma_t)$ (blue solid, reaching $1.93 \times 10^{-12}$) and the trace-distance excess $(\Delta_t - T_2)^2$ (green dash-dot) decay linearly, bounded above inside the invariant tube $\mathcal L_{\mathrm{set}} < \delta_0^2$ by the empirical minimum PL ratio ($\mu_{\mathrm{PL}}^{\mathrm{emp}} \approx 1.99$, black dotted), whereas direct Riemannian subgradient descent on $\Delta(\sigma_t, \tau)$ (red dashed) stalls in boundary chattering at $(\Delta_t - T_2)^2 \approx 6.29 \times 10^{-4}$;
+    (b) Genuine qGAN minimax dynamics under rank bottleneck ($k=2$): alternating GDA ($1\text{ D-step} : 1\text{ G-step}$, $\alpha_D = 0.32$, $\alpha_G = 0.16$, ratio $0.50$, red dashed) exhibits persistent oscillations across $\Delta \in [0.039, 0.299]$, while the warm-started nested Two-Timescale protocol ($n_D = 40$, $\eta_D = 0.05$, $\alpha_G = 0.003$ satisfying~\eqref{eq:rate_ratio}) activates adaptive locking dynamically at $t = 91$ (blue solid) and contracts to $\sigma_{\mathrm{center}}$ to machine precision ($9.01 \times 10^{-16}$) at exact floor $T_2 \approx 0.025308$;
+    (c) Ab initio active-space screening for the 4-orbital $\sigma$-active space of $\text{LiH}$ (STO-3G, $N_{\mathrm{orb}} = 4$, $m = 8$ spin-orbitals, $N_{\mathrm{elec}} = 4$, $\beta = 1.0\text{ Ha}^{-1}$): augmented dual-projected canonical 2-RDM SDP lower bounds (blue, conditional on the numerical error bounds) closely track exact FCI floors (green) and rule out $a \in \{0, 1, 2, 3\}$ at tolerance $\epsilon = 0.20$.}
+    \label{fig:numerics}
+\end{figure*}
+
+\subsection{Linear Convergence of Riemannian Gradient Flows}
+
+We benchmark Theorem~\ref{thm:pl_inequality} on the 3-qubit ($m=3, d=8$) open-boundary Heisenberg Gibbs target $\tau = e^{-\beta H}/Z_\beta$ ($\beta = 1.0$, Eq.~(2) of~\cite{Naidenko2026geom}) with leading eigenvalues $\lambda_1 \approx 0.7126$, $\lambda_2 \approx 0.2621$, $\lambda_3 \approx 0.0131$, and rank-$2$ spectral tail $T_2(\tau) \approx 0.025308$. Starting from $6$ random initializations on $\mathcal M_2$, we execute retracted Riemannian gradient descent $\sigma_{t+1} = \mathcal R_{\mathcal M_2}(\sigma_t - \eta \grad\mathcal L_{\mathrm{set}}(\sigma_t))$ using the exact tangent projector~\eqref{eq:riemannian_proj} at fixed step size $\eta = 0.08$, and compare against direct Riemannian subgradient descent on $\Delta(\sigma, \tau)$ at the same step size.
+
+Evaluated strictly on the trajectory samples inside Theorem~\ref{thm:pl_inequality}'s invariant sublevel tube $10^{-10} < \mathcal L_{\mathrm{set}}(\sigma_t) < \delta_0^2 \approx 2.656 \times 10^{-3}$ (where $\delta_0 = \min\{\tfrac{3}{4}\lambda_2^2, \tfrac{1}{2}\lambda_2\} \approx 0.0515$), Figure~\ref{fig:numerics}(a) records an empirical minimum PL ratio $\mu_{\mathrm{PL}}^{\mathrm{emp}} = 1.9863$ across the sampled iterates (consistent with Theorem~\ref{thm:pl_inequality}'s uniform analytical lower bound $\mu_{\mathrm{PL}}(\delta_0) \ge 1$ and closely tracking the asymptotic limit $2$ as $\delta \to 0$). Both $\mathcal L_{\mathrm{set}}(\sigma_t)$ (mean final value $1.926 \times 10^{-12}$ at step $79$) and the physical excess $(\Delta(\sigma_t, \tau) - T_2)^2$ converge linearly. In contrast, direct subgradient descent on the non-smooth trace distance $\Delta(\sigma, \tau)$ retains an $\mathcal O(1)$ subgradient norm near $\partial\mathcal O_2(\tau)$ and stalls in persistent boundary chattering at $(\Delta_t - T_2)^2 \approx 6.293 \times 10^{-4}$.
+
+\subsection{Two-Timescale Stabilization of Adversarial qGANs}
+
+We simulate the minimax game between a rank-$2$ Burer--Monteiro generator $\sigma(Y) = Y Y^\dagger / \normF{Y}^2$ ($Y \in \mathbb C^{8\times 2}$, retracted onto the unit sphere $\normF{Y} = 1$ after each step) and a POVM discriminator $D_t \in \AllEffects$ on the same Heisenberg target from identical initial conditions ($\Delta_0 \approx 0.32$, $D_0 = \frac{1}{2}I$). By Remark~\ref{rem:sphere_retraction}, normalizing $Y$ preserves $\sigma(Y)$ identically and retains the exact constants $L_1 = 2.0$ and $L_{\mathrm{env}} \le 82.08$ ($\frac{1}{2L_{\mathrm{env}}} \ge 0.006092$) under the unit-sphere retraction.
+
+In Figure~\ref{fig:numerics}(b), alternating GDA (one discriminator step followed by one generator step using the exact Euclidean gradient $-2(D - \Tr(D\sigma)I)Y$, with $\alpha_D = 0.32$, $\alpha_G = 0.16$, ratio $\alpha_G/\alpha_D = 0.50$ well above the exact Burer--Monteiro alternating instability threshold $\frac{r_1 + \lambda_3}{2} \approx 0.0129$ of Remark~\ref{rem:riem_gda}, yielding $\det J_{\mathrm{alt, BM}}^{(1,3)} \approx 1.31 > 1$) fails to converge to $\OptSet \times \{I - P_2\}$ and exhibits persistent oscillations across $\Delta \in [0.0394, 0.2985]$ over the simulated window $t \in [50, 219]$.
+
+Deploying the warm-started nested Two-Timescale protocol of Theorem~\ref{thm:two_timescale} ($n_D = 40$ inner discriminator ascent steps per outer iteration warm-started from $D_{t-1}^{(n_D)}$ at $\alpha_D = 2.0$ with Moreau smoothing $\eta_D = 0.05$, giving inner contraction $\rho_{\mathrm{in}} = (1 - \alpha_D\eta_D)^{n_D} = 0.90^{40} \approx 0.0148$, unit-sphere chord envelope bound $L_{\mathrm{env}} \le 82.08$, and slow generator step $\alpha_G = 0.003$ strictly satisfying Theorem~\ref{thm:two_timescale}'s sufficient tracking bound $\alpha_G \le 0.006092$ in~\eqref{eq:rate_ratio}, with centering weight $\mu_{\mathrm{ent}} = 1.0$) drives smooth descent along the smoothed Helstrom envelope. At step $t = 91$, the subspace leakage crosses below the first branch of~\eqref{eq:locking_threshold} ($\Tr((I - P_2)\sigma_{91}) = 0.014883 \le 0.6\,T_2 \approx 0.01518$, with $\normF{P_2 D_{91}^{(n_D)} P_2} = 0.61486$, $\mathcal J_{\mathrm{lock}}(\sigma_{91}) = 0.009555$, and $\normF{\sigma_{91} - \sigma_{\mathrm{center}}} = 0.097182$), activating Stage~2 locking. Note that the local sublevel threshold $c_0$, geodesic radius $r_0$, and discrete step-size limit of Theorem~\ref{thm:two_timescale}(2) are not evaluated explicitly here; numerically, under Stage~2 retracted Riemannian descent on $\mathcal J_{\mathrm{lock}}$ (step size $0.12$), $\mathcal J_{\mathrm{lock}}(\sigma_t)$ decreases monotonically at every step, entering Theorem~\ref{thm:pl_inequality}'s invariant PL tube ($\mathcal L_{\mathrm{set}} < \delta_0^2$) at $t = 95$ and the smooth quadratic domain ($\normF{\sigma_t - \sigma_{\mathrm{center}}} < T_2/(2k) \approx 0.00633$) at $t = 102$, before converging to $\sigma_{\mathrm{center}}$ to machine precision ($\normF{\sigma_{219} - \sigma_{\mathrm{center}}} = 9.01 \times 10^{-16}$, $\Delta = 0.025308 = T_2(\tau)$).
+
+\subsection{Macroscopic Screening of Molecular Active Spaces}
+
+We benchmark Theorem~\ref{thm:chem_rdm} on the 4-orbital $\sigma$-active electronic space of lithium hydride ($\text{LiH}$) at equilibrium bond distance $R = 1.595$~\AA\ in the STO-3G basis ($N_{\mathrm{orb}} = 4$ real spatial orbitals: $\text{Li }1s, 2s, 2p_z$ and $\text{H }1s$; $m = 8$ spin-orbitals, all $N_{\mathrm{elec}} = 4$ electrons, canonical FCI dimension $\binom{8}{4} = 70$; this 4-orbital $\sigma$-active subspace omits the two orthogonal $\pi$ orbitals of full 6-orbital STO-3G $\text{LiH}$). One- and two-electron Gaussian integrals are evaluated analytically in double precision, yielding restricted Hartree--Fock energy $E_{\mathrm{HF}} = -7.862024$~Ha (matching standard STO-3G RHF reference values within $3~\mu\mathrm{Ha}$) and exact active-space FCI ground energy $E_1^{\mathrm{FCI}} = -7.881242$~Ha. Solving the 2-RDM SDP~\eqref{eq:rdm_sdp} ($D, Q, G \succeq 0$) via over-relaxed consensus ADMM ($\rho = 6.0$, $\alpha_{\mathrm{relax}} = 1.6$) achieves primal residual $r_{\mathrm{prim}} = 1.26 \times 10^{-5}$ and convergence diagnostic (primal–dual objective difference) $6.52 \times 10^{-6}$~Ha. Saving the dual multipliers and evaluating the augmented numerical dual certificate~\eqref{eq:dual_cert} with heuristic LAPACK/Higham backward-error and rounding margins ($\delta_D = 2.3 \times 10^{-12}$, $\delta_Q = 5.1 \times 10^{-12}$, $\delta_G = 3.1 \times 10^{-11}$, $\delta_{\mathrm{rem}} = 8.7 \times 10^{-11}$, and $\delta_{\mathrm{tr}} = 3.7 \times 10^{-14}$~Ha) yields $E_{\mathrm{dual}} = -7.881294$~Ha. Conditionally upon the validity of these numerical error bounds, this establishes the $N$-representability relaxation gap upper bound $0 \le E_1^{\mathrm{FCI}} - E_1^{\mathrm{2RDM}} \le 0.053$~mHa (whereas an unconditional computer-assisted proof covering all upstream STO-3G integral and matrix-assembly steps would require outward-rounded interval arithmetic).
+
+Evaluating the exact canonical $\mathcal O(m^3 N_{\mathrm{elec}})$ dynamic programming bound~\eqref{eq:chem_tail_bound} (verified against full 70-determinant summation to $< 10^{-11}$) at $\beta = 1.0\text{ Ha}^{-1}$ across ancilla budgets $a \in \{0, 1, 2, 3\}$ yields (Figure~\ref{fig:numerics}(c)):
+\begin{itemize}
+    \item $a = 0$ ($K=1$): certified $T_1 \ge 0.9200$ (exact FCI: $0.9230$);
+    \item $a = 1$ ($K=2$): certified $T_2 \ge 0.8401$ (exact FCI: $0.8543$);
+    \item $a = 2$ ($K=4$): certified $T_4 \ge 0.6801$ (exact FCI: $0.7169$);
+    \item $a = 3$ ($K=8$): certified $T_8 \ge 0.3602$ (exact FCI: $0.4943$).
+\end{itemize}
+Every bound strictly respects $T_K^{\mathrm{cert}} \le T_K(\tau_\beta)$ while remaining remarkably tight (within $0.003$ at $a=0$), proving a priori (under the dual error bounds) that all $a \le 3$ ancilla budgets are hardware-infeasible at tolerance $\epsilon = 0.20$ within this 4-orbital $\sigma$-active space without diagonalizing the FCI Hamiltonian.\footnote{Dedicated standalone Python verification scripts for the present paper (\texttt{generate\_paper3\_figures.py} and \texttt{run\_2d\_cluster\_benchmark.py}, separate from \texttt{verify\_paper4.py} in~\cite{Naidenko2026screen}) export the complete $\text{LiH}$ matrices, dual multipliers, and error margins to \texttt{lih\_2rdm\_certificate.npz} and reproduce all STO-3G integrals, canonical DP checks, and dynamical trajectories.}
+
+\subsection{Frustrated 2D $J_1$--$J_2$ Spin Cluster Screening}
+
+\begin{table*}[tbp]
+\centering
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Ancilla Budget} & \textbf{Bond-And.} & \textbf{Plaquette-And.} & \textbf{Exact ED} \\
+\midrule
+$E_1$ lower bound & $-27.0133$ & $-12.4994$ & $-10.7115$ \\
+\midrule
+$a=0$ ($K=1$) & $0.0000$ & $\mathbf{0.7862}$ & $0.8840$ \\
+$a=1$ ($K=2$) & $0.0000$ & $\mathbf{0.5724}$ & $0.8134$ \\
+$a=2$ ($K=4$) & $0.0000$ & $\mathbf{0.1449}$ & $0.7126$ \\
+$a=3$ ($K=8$) & $0.0000$ & $0.0000$ & $0.5588$ \\
+\bottomrule
+\end{tabular}
+\caption{Certified screening on the $2\times 3$ frustrated $J_1$--$J_2$ Heisenberg cluster ($m=6, d=64, J_1=1.0, J_2=0.5, h_z=0.5, \beta = 0.25$) comparing naive bond Anderson splitting, 2D plaquette Anderson splitting (Proposition~\ref{prop:2d_anderson}), and exact ED. All bounds use the $\mathcal O(m)$-scalable block Gibbs--Bogoliubov denominator ($\ln Z_{\mathrm{GB}} = 4.6677$ vs.\ exact $\ln Z = 4.8324$).}
+\label{tab:2d_cluster}
+\end{table*}
+
+\begin{figure*}[tbp]
+    \centering
+    \includegraphics[width=1.0\linewidth]{heisenberg_2d_screening.pdf}
+    \caption{2D frustrated $J_1$--$J_2$ Heisenberg cluster screening ($2\times 3$, $m=6$, $J_1=1.0$, $J_2=0.5$, $h_z=0.5$):
+    (a) Spectral-tail bounds vs.\ ancilla budget $a$ at $\beta = 0.25$: naive bond splitting collapses identically to $0.0000$, whereas Proposition~\ref{prop:2d_anderson} certifies non-trivial floors ruling out $a \le 1$ at $\epsilon = 0.20$;
+    (b) Temperature coverage for $K=1$ ($a=0$): 2D plaquette Anderson remains strictly positive out to $\beta \approx 0.46$ (vs.\ $\beta \approx 0.17$ for naive bond splitting) and certifies $T_1 \ge \epsilon = 0.20$ up to $\beta = 0.42$ (vs.\ $\beta = 0.15$ for bond splitting).}
+    \label{fig:2d_cluster}
+\end{figure*}
+
+Finally, we validate Proposition~\ref{prop:2d_anderson} on a $2\times 3$ frustrated $J_1$--$J_2$ Heisenberg spin cluster ($m = 6$ qubits, $d = 64$) with nearest-neighbor couplings $J_1 = 1.0$, diagonal frustrating couplings $J_2 = 0.5$, and longitudinal field $h_z = 0.5$. Exact diagonalization gives ground energy $E_1 = -10.711545$.
+
+Because triangles within each plaquette prevent simultaneous singlet saturation, naive 2-qubit bond Anderson splitting yields $E_1^{\mathrm{bond}} = -27.013322$ (relaxation gap $16.3018$), causing its lower bound to vanish for $\beta \ge 0.17$ and to fall below the target tolerance $\epsilon = 0.20$ already at $\beta = 0.16$. Decomposing the lattice into two overlapping $2\times 2$ plaquettes $\mathcal C_1 = \{0,1,3,4\}$ and $\mathcal C_2 = \{1,2,4,5\}$ with exact per-bond and per-site covering weights ($c_{14} = c_1 = c_4 = 2$, all outer multiplicities $1$) captures intra-plaquette frustration and improves the ground bound nearly tenfold to $E_1^{\mathrm{plaq}} = -12.499427$ (gap $1.7879$). Pairing $E_1^{\mathrm{plaq}}$ with the $\mathcal O(m)$-scalable disjoint-block Gibbs--Bogoliubov trial state ($\mathcal B_1 = \{0,1,3,4\}$, $\mathcal B_2 = \{2,5\}$) at $\beta = 0.25$ yields $\ln Z_{\mathrm{GB}} = 4.6677$ (at optimal $\beta_{\mathrm{var}} = 0.251$) versus exact $\ln Z = 4.8324$. As summarized in Table~\ref{tab:2d_cluster} and Figure~\ref{fig:2d_cluster}, Proposition~\ref{prop:2d_anderson} certifies $T_1 \ge 0.7862$ and $T_2 \ge 0.5724$, immediately pruning $a \in \{0, 1\}$ at $\epsilon = 0.20$ while extending strictly positive certification to $\beta \approx 0.46$ and certified infeasibility ($T_1^{\mathrm{cert}} \ge 0.20$) up to $\beta = 0.42$ (vs.\ $\beta = 0.15$ for naive bond splitting).
+
+\section{Conclusion}
+
+We have established a dynamical and algorithmic framework bridging the non-diagonal low-rank geometry of~\cite{Naidenko2026geom} with scalable variational compilation and adversarial learning:
+\begin{enumerate}
+    \item We proved a uniform quotient Riemannian Polyak--\L{}ojasiewicz inequality ($\mu_{\mathrm{PL}}(\delta) \ge 1$) and strict positive invariance for $\mathcal L_{\mathrm{set}}$ inside a sublevel tube $\mathcal B_\delta(\OptSet)$ on $\mathcal M_k$, proving linear convergence of continuous Riemannian gradient flows initiated within $\mathcal B_\delta(\OptSet)$ and explaining why direct trace-distance subgradients stall in boundary chattering along $\partial\OptSet$.
+    \item We proved that eigenbasis-aligned interior equilibria $(\sigma_*, I - P_k)$ are exact smooth fixed points of parametric projected GDA exhibiting strict linear instability ($\det J^{(i,j)} > 1$) whenever $\alpha_G/\alpha_D$ exceeds an explicit spectral threshold (including equal-step $1:1$ updates, with explicit companion criteria for Riemannian state-space updates and sphere-retracted Burer--Monteiro factorizations). We derived an explicit tracking-error ergodic stationarity guarantee for a warm-started nested two-timescale schedule with Moreau smoothing~\cite{Lin2020} (adapting directly to scale-invariant unit-sphere retraction via the pre-retraction step length), and proved local geodesic strong convexity ($\Hess \mathcal J_{\mathrm{lock}}(\sigma_{\mathrm{center}}) \succ 0$) and exponential contraction of the continuous Stage~2 flow onto $\sigma_{\mathrm{center}}$ conditionally upon entering the Stage~2 locking neighborhood (with center representability for parameterized generators).
+    \item We extended certified pre-flight screening beyond 1D chains~\cite{Naidenko2026screen} via overlapping 2D plaquette-Anderson bounds using per-bond/per-site weights with $\mathcal O(m)$-scalable block Gibbs--Bogoliubov denominators, and a canonical $N_{\mathrm{elec}}$-sector 2-RDM SDP ($D, Q, G \succeq 0$)~\cite{Mazziotti2006,Mazziotti2011} with an augmented dual-projection bound~\eqref{eq:dual_cert} (rigorous conditionally on the numerical error bounds) coupled with $\mathcal O(m^3 N_{\mathrm{elec}})$ Hartree--Fock dynamic programming.
+    \item We validated these methods numerically on a 3-qubit Heisenberg chain, the 4-orbital $\sigma$-active space of $\text{LiH}$ (STO-3G, $m=8, N_{\mathrm{elec}}=4$, yielding $0 \le E_1^{\mathrm{FCI}} - E_1^{\mathrm{2RDM}} \le 0.053$~mHa conditionally on the error margins), and a frustrated $2\times 3$ $J_1$--$J_2$ Heisenberg cluster ($m=6$).
+\end{enumerate}
+
+\section*{Acknowledgements}
+This work was supported by the Institute of Mathematics of the National Academy of Sciences of Belarus within the framework of the State Research Program ``Convergence-2030''.
+
+\section*{Author Contributions}
+Vladimir Naidenko conceived the theoretical framework, designed the numerical benchmarks, and prepared the manuscript. Gemini, a large language model developed by Google, assisted with verifying mathematical derivations, structuring the companion Python verification scripts, and refining the LaTeX presentation. The author reviewed all derivations and numerical outputs and takes full responsibility for the integrity and content of the manuscript.
+
+\FloatBarrier
+\begin{thebibliography}{99}
+
+\bibitem{Naidenko2026}
+V.~G.~Naidenko.
+\newblock Expressibility limits and approximate equilibrium bounds in quantum generative adversarial networks.
+\newblock \emph{ResearchGate preprint}, 2026.
+\newblock \href{https://doi.org/10.13140/RG.2.2.24299.50726/1}{doi:10.13140/RG.2.2.24299.50726/1}.
+
+\bibitem{Naidenko2026geom}
+V.~G.~Naidenko.
+\newblock Geometry of non-diagonal low-rank minimizers in quantum generative models.
+\newblock \emph{Companion manuscript}, 2026.
+
+\bibitem{Naidenko2026screen}
+V.~G.~Naidenko.
+\newblock Scalable expressibility screening and constant-depth cyclic-shift protocols for quantum generative models.
+\newblock \emph{Companion manuscript}, 2026.
+
+\bibitem{Lloyd2018}
+S.~Lloyd and C.~Weedbrook.
+\newblock Quantum generative adversarial learning.
+\newblock \emph{Physical Review Letters}, 121:040502, 2018.
+\newblock \href{https://doi.org/10.1103/PhysRevLett.121.040502}{doi:10.1103/PhysRevLett.121.040502}.
+
+\bibitem{DallaireDemers2018}
+P.-L.~Dallaire-Demers and N.~Killoran.
+\newblock Quantum generative adversarial networks.
+\newblock \emph{Physical Review A}, 98:012324, 2018.
+\newblock \href{https://doi.org/10.1103/PhysRevA.98.012324}{doi:10.1103/PhysRevA.98.012324}.
+
+\bibitem{Cerezo2021}
+M.~Cerezo, A.~Sone, T.~Volkoff, L.~Cincio, and P.~J.~Coles.
+\newblock Cost function dependent barren plateaus in shallow parametrized quantum circuits.
+\newblock \emph{Nature Communications}, 12:1791, 2021.
+\newblock \href{https://doi.org/10.1038/s41467-021-21728-w}{doi:10.1038/s41467-021-21728-w}.
+
+\bibitem{Ezzell2022}
+N.~Ezzell, Z.~Holmes, and P.~J.~Coles.
+\newblock The quantum low-rank approximation problem.
+\newblock \emph{arXiv preprint}, 2022.
+\newblock \href{https://arxiv.org/abs/2203.00811}{arXiv:2203.00811}.
+
+\bibitem{Ezzell2023}
+N.~Ezzell, E.~M.~Ball, A.~U.~Siddiqui, M.~M.~Wilde, A.~T.~Sornborger, P.~J.~Coles, and Z.~Holmes.
+\newblock Quantum mixed state compiling.
+\newblock \emph{Quantum Science and Technology}, 8:035001, 2023.
+\newblock \href{https://doi.org/10.1088/2058-9565/acc4e3}{doi:10.1088/2058-9565/acc4e3}.
+
+\bibitem{Johnston2026}
+N.~Johnston and C.-K.~Li.
+\newblock Approximating quantum states by states of low rank.
+\newblock \emph{Linear Algebra and its Applications}, 2026.
+\newblock \href{https://doi.org/10.1016/j.laa.2026.01.024}{doi:10.1016/j.laa.2026.01.024}.
+
+\bibitem{Vandereycken2013}
+B.~Vandereycken.
+\newblock Low-rank matrix completion by Riemannian optimization.
+\newblock \emph{SIAM Journal on Optimization}, 23(2):1214--1236, 2013.
+\newblock \href{https://doi.org/10.1137/110845768}{doi:10.1137/110845768}.
+
+\bibitem{Danskin1967}
+J.~M.~Danskin.
+\newblock \emph{The Theory of Max-Min and Its Application to Weapons Allocation Problems}.
+\newblock Springer, New York, 1967.
+
+\bibitem{Lin2020}
+T.~Lin, C.~Jin, and M.~I.~Jordan.
+\newblock On gradient descent ascent for nonconvex-concave minimax problems.
+\newblock In \emph{Proceedings of the 37th International Conference on Machine Learning (ICML)}, pages 6083--6093. PMLR, 2020.
+
+\bibitem{Helgaker2000}
+T.~Helgaker, P.~J{\o}rgensen, and J.~Olsen.
+\newblock \emph{Molecular Electronic-Structure Theory}.
+\newblock John Wiley \& Sons, Chichester, 2000.
+
+\bibitem{Mazziotti2006}
+D.~A.~Mazziotti.
+\newblock Quantum chemistry without wave functions: Two-electron reduced density matrices.
+\newblock \emph{Accounts of Chemical Research}, 39(3):207--215, 2006.
+\newblock \href{https://doi.org/10.1021/ar050029d}{doi:10.1021/ar050029d}.
+
+\bibitem{Mazziotti2011}
+D.~A.~Mazziotti.
+\newblock Large-scale semidefinite programming for many-electron quantum mechanics.
+\newblock \emph{Physical Review Letters}, 106:083001, 2011.
+\newblock \href{https://doi.org/10.1103/PhysRevLett.106.083001}{doi:10.1103/PhysRevLett.106.083001}.
+
+\end{thebibliography}
+
+\end{document}
