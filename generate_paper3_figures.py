@@ -256,7 +256,7 @@ for t in range(STEPS_B):
     sigma_s = 0.5 * (sigma_s + sigma_s.conj().T) / np.real(np.trace(sigma_s))
     sync_trace_dist[t] = get_trace_distance(sigma_s, tau)
 
-    # Alternating synchronous-timescale minimax update using exact gradient -2*(D - Tr(D sigma) I) Y
+    # Alternating minimax update (1 D-step : 1 G-step) using exact gradient -2*(D - Tr(D sigma) I) Y
     D_sync = project_effect(D_sync + alpha_D_sync * (tau - sigma_s))
     tr_Ds = float(np.real(np.trace(D_sync @ sigma_s)))
     grad_Y_s = -2.0 * (D_sync - tr_Ds * np.eye(d, dtype=complex)) @ Y_sync
