@@ -1,0 +1,527 @@
+\documentclass[11pt,a4paper]{quantumarticle}
+\pdfoutput=1
+
+\interfootnotelinepenalty=10000
+\usepackage{cmap}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{graphicx}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    citecolor=blue,
+    urlcolor=blue,
+    pdftitle={Geometry of Non-Diagonal Low-Rank Minimizers in Quantum Generative Models},
+    pdfauthor={V. G. Naidenko}
+}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\DeclareMathOperator{\Tr}{Tr}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\conv}{conv}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\ran}{ran}
+\DeclareMathOperator{\codim}{codim}
+\DeclareMathOperator{\relint}{relint}
+\DeclareMathOperator{\diag}{diag}
+
+\newcommand{\ket}[1]{\lvert #1\rangle}
+\newcommand{\bra}[1]{\langle #1\rvert}
+\newcommand{\normone}[1]{\lVert #1\rVert_1}
+\newcommand{\normop}[1]{\lVert #1\rVert_{\mathrm{op}}}
+\newcommand{\normF}[1]{\lVert #1\rVert_{\mathrm{F}}}
+\newcommand{\States}{\mathsf{S}(\mathcal H)}
+\newcommand{\AllEffects}{\mathfrak E_{\mathrm{all}}}
+\newcommand{\OptSet}{\mathcal O_k(\tau)}
+\newcommand{\Gr}{\operatorname{Gr}}
+\raggedbottom
+
+\begin{document}
+
+\title{Geometry of Non-Diagonal Low-Rank Minimizers in Quantum Generative Models}
+
+\author{V.~G.~Naidenko}
+\affiliation{Institute of Mathematics, National Academy of Sciences of Belarus, Minsk, Belarus}
+\email{vladimir.naidenko@gmail.com}
+
+\begin{abstract}
+Prior analyses of quantum low-rank state approximation either asserted that optimal trace-distance truncations must be diagonal in the target eigenbasis or identified only a single isotropic representative. Building on the complete characterization of the non-diagonal minimizer family $\mathcal O_k(\tau) = \{P_k\tau P_k + R\}$ from our companion work, we develop its operational geometry, algorithmic protocols, and training-complexity barriers.
+
+We show that $\mathcal O_k(\tau)$ is affinely isomorphic to the full state space on $\ran(P_k)$, exhibiting a $C^\infty$-smooth relative interior for smooth rank-$k$ parameterizations, with non-smoothness confined to $\partial\mathcal O_k(\tau)$ ($\det R = 0$) and zero-eigenvalue crossings outside $\mathcal O_k(\tau)$. This geometry yields four operational consequences: (i)~\emph{entanglement-free compilation}, proved via a Peres--Horodecki counterexample where every diagonal minimizer is entangled while a separable mixture attains $T_k(\tau)$, accompanied by a necessary Frobenius PPT condition $T_k(\tau) \ge \max_A \normF{((P_k\tau P_k)^{\Gamma_A})_-}$ and a $C^1$-smooth set-distance objective admitting an \emph{a posteriori} trace-distance certificate; (ii)~an intra-subspace perturbation buffer of radius $T_k(\tau)/k$ around $\sigma_{\mathrm{center}} = P_k\tau P_k + \frac{T_k(\tau)}{k}P_k$; (iii)~a $k \times k$ convex SDP compensating non-commuting observable bias at zero trace-distance penalty; and (iv)~a universal equilibrium discriminator $D_* = I - P_k$ on $\mathcal O_k(\tau)$, yielding a two-step optimality certificate. Finally, we compute the Grassmannian codimension $\codim(\relint\mathcal O_k(\tau) \subset \mathcal M_k) = k(d-k)$ (real) and $2k(d-k)$ (complex), deriving a baseline depth $L_{\min}(m,a)$ for exact generic subspace alignment.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+Variational quantum state compilation and quantum generative adversarial networks (qGANs) seek to approximate a target density matrix $\tau \in \States$ using parameterized quantum circuits acting on an $m$-qubit system register ($d = 2^m$) and $a$ discarded ancillas~\cite{Lloyd2018,DallaireDemers2018,Ezzell2023,Frkatovic2026}. In our companion paper~\cite{Naidenko2026}, we developed a pre-flight analytical screening framework establishing hard expressibility limits through the spectral tail $T_k(\tau) = 1 - \sum_{j=1}^k \lambda_j(\tau)$ and unifying ancilla and cross-register gate capacities into the effective rank $K_{\mathrm{eff}} = \min\{2^m, 2^a, \prod_{\ell=1}^g q_\ell\}$.
+
+A foundational theorem of~\cite{Naidenko2026} (Theorem~4.1) resolved an important structural gap in the quantum low-rank approximation problem (QLRAP)~\cite{Ezzell2022,Johnston2026}. Whereas Ezzell, Holmes, and Coles~\cite{Ezzell2022} explicitly asserted in their Lemma~3 and Theorem~2 (Eq.~(45)) that optimal rank-$k$ approximations in trace distance must be diagonal in the eigenbasis of $\tau$ (their proof establishing only the existence of a diagonal minimizer rather than completeness), and Johnston and Li~\cite{Johnston2026} subsequently proved that the specific isotropic state $P_k\tau P_k + \frac{T_k(\tau)}{k}P_k$ is a universal minimizer across all unitarily invariant norms without characterizing the full non-unique trace-norm solution set, Theorem~4.1 of~\cite{Naidenko2026} proved that in the non-degenerate regime ($\lambda_k(\tau) > \lambda_{k+1}(\tau)$) a state $\sigma$ with $\rank\sigma \le k$ attains the minimum $\Delta(\sigma, \tau) = T_k(\tau)$ \emph{if and only if} it belongs to the general non-diagonal family
+\begin{equation}
+    \label{eq:opt_family}
+    \begin{aligned}
+    \OptSet = \bigl\{ P_k\tau P_k + R \;\big|\; R \succeq 0,\\ \supp(R) \subseteq \ran(P_k),\ \Tr R = T_k(\tau) \bigr\},
+    \end{aligned}
+\end{equation}
+where $P_k = \sum_{j=1}^k \ket{v_j}\bra{v_j}$ projects onto the top-$k$ eigenmodes of $\tau$. When $\lambda_k(\tau) = \lambda_{k+1}(\tau)$, the complete solution set is the union of such families over all rank-$k$ Ky Fan--optimal projectors $P$ (all of which commute with $\tau$).
+
+Intuitively, the structure~\eqref{eq:opt_family} stems from two elementary requirements. First, by Ky Fan's extremal principle, any state $\sigma$ whose support projector $\Pi_\sigma$ has rank at most $k$ satisfies $\Delta(\sigma, \tau) \ge \Tr\bigl((I - \Pi_\sigma)\tau\bigr) \ge T_k(\tau)$; saturating this floor when $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ (so $\lambda_k(\tau) > 0$) forces $\Pi_\sigma = P_k$, preventing any weight from leaking into the tail subspace $\ran(I - P_k)$. Second, once $\supp(\sigma) \subseteq \ran(P_k)$, the difference $\tau - \sigma$ block-diagonalizes as $(P_k\tau P_k - \sigma) \oplus \tau_{\mathrm{tail}}$, reducing the trace distance to $\frac{1}{2}\bigl(\normone{\sigma - P_k\tau P_k} + T_k(\tau)\bigr)$; because $\Tr(\sigma - P_k\tau P_k) = T_k(\tau)$, the trace norm $\normone{\sigma - P_k\tau P_k}$ attains its trace lower bound $T_k(\tau)$ if and only if every eigenvalue of $R := \sigma - P_k\tau P_k$ is non-negative ($R \succeq 0$)---a sign-definiteness constraint that leaves $R$ free to carry arbitrary coherences inside $\ran(P_k)$.
+
+At first glance, replacing diagonal perturbations with a general positive semidefinite cone $R \succeq 0$ might appear to be a purely matrix-analytic refinement. In this paper, we demonstrate that~\eqref{eq:opt_family} reshapes the operational theory of variational state compilation and adversarial training across three main directions:
+
+\begin{enumerate}
+    \item \textbf{Smoothness, Universal Equilibrium Discriminator, and Optimality Certificates (Section~\ref{sec:geometry}):} Showing that $\OptSet$ is affinely isomorphic to $\mathsf S(\ran P_k)$ (real dimension $k^2-1$), we prove via spectral separation of the negative eigenspace that $\theta \mapsto \Delta(\sigma_\theta, \tau)$ is $C^\infty$-smooth inside the relative interior $\relint\OptSet$ for all smooth rank-$k$ parameterizations (without requiring $\tau$ to have full rank) and identify the universal Helstrom discriminator $D_* = I - P_k$ optimal across $\OptSet$ (and unique on $\relint\OptSet$ whenever $\lambda_d(\tau) > 0$). When the generator family satisfies $\supp(\mathcal S) \subseteq \ran(P_k)$ and covers $\OptSet$, this yields a flat saddle-point manifold $\OptSet \times \{I - P_k\}$ (noting that for standard hardware-efficient ansatzes, $\supp(\sigma_\theta) \subseteq \ran(P_k)$ holds only along local intra-subspace tangent directions, foreshadowing the adversarial instability analyzed in Section~\ref{sec:grassmannian}), a shot-noise-robust two-step global optimality certificate (leakage + small-block PSD check, including stability under inaccurate subspace estimates $\hat P_k$), and a geometric explanation of fixed-step optimizer oscillations as boundary chattering outside the smooth ball of radius $T_k(\tau)/k$.
+
+    \item \textbf{Separable Compilation, Intra-Subspace Noise Buffers, and Observable Compensation (Section~\ref{sec:algorithmic}):} We prove that non-diagonal freedom enables the elimination of parasitic entanglement---constructing an explicit Peres--Horodecki counterexample to the diagonal-only claim of Lemma~3 in~\cite{Ezzell2022} where \emph{all} diagonal minimizers are entangled across the active bipartitions while a fully separable product-state mixture attains $T_k(\tau)$, alongside a necessary Frobenius PPT criterion $T_k(\tau) \ge \max_A \normF{((P_k\tau P_k)^{\Gamma_A})_-}$ and subspace-range condition constraining the feasibility of separable compilation---and formulate a $C^1$-smooth set-distance compilation objective paired with a rigorous \emph{a posteriori} trace-distance error bound alongside a genuinely $k \times k$ convex SDP for free restoration of non-commuting physical observables $[O_s, \tau] \neq 0$, validating both numerically. We also establish an isotropic intra-subspace buffer of radius $T_k(\tau)/k$ around the analytical center $\sigma_{\mathrm{center}} = P_k\tau P_k + \frac{T_k(\tau)}{k}P_k$ (matching the canonical Johnston--Li minimizer~\cite{Johnston2026}), conferring exact invariance against coherent errors inside $\ran(P_k)$ satisfying $(\lambda_1 - \lambda_k)\normop{H_{\mathrm{err}}} \le \frac{T_k(\tau)}{k}$.
+
+    \item \textbf{Adversarial Stability and Grassmannian Parameter Barriers (Section~\ref{sec:grassmannian}):} We explain limit-cycling instabilities under synchronous $1:1$ minimax updates via a punctured-neighborhood saddle repulsion at frozen $D_* = I - P_k$. Furthermore, by computing the exact codimension $\codim(\relint\OptSet \subset \mathcal M_k) = k(d-k)$ (real) and $2k(d-k)$ (complex), we apply Sard's theorem across rank strata for all $1 \le k < d$ to derive a necessary minimal hardware depth $L_{\min}(m, a) = \lceil (2^a(2^m - 2^a) - m)/(m+a) \rceil$ for $R_y$-CNOT hardware-efficient ansatzes to achieve exact subspace alignment on typical real-symmetric targets, showing consistency with shallow-depth parameter bottlenecks at $L=2$ ($a=1$) in~\cite{Naidenko2026} and clarifying why subspace-alignment codimension vanishes at $a = m$.
+\end{enumerate}
+
+\section{Affine Geometry, Smoothness, and Game Equilibria on \texorpdfstring{$\OptSet$}{Ok(tau)}}
+\label{sec:geometry}
+
+Let $\mathcal H \cong \mathbb C^d$ ($d = 2^m$) denote an $m$-qubit Hilbert space, $\States = \{\rho \succeq 0 : \Tr\rho = 1\}$ the set of density operators, and $\AllEffects = \{D \in \mathcal L(\mathcal H) : 0 \preceq D \preceq I\}$ the class of quantum effects. The trace distance between states is $\Delta(\sigma, \tau) = \frac{1}{2}\normone{\tau - \sigma}$. Throughout this paper, the target state $\tau = \sum_{j=1}^d \lambda_j \ket{v_j}\bra{v_j}$ has eigenvalues $\lambda_1 \ge \cdots \ge \lambda_d \ge 0$ ($\sum_{j=1}^d \lambda_j = 1$) and spectral tail $T_k(\tau) = 1 - \sum_{j=1}^k \lambda_j(\tau)$. We assume $0 < T_k(\tau) < 1$ (so $\lambda_{k+1}(\tau) > 0$) and focus primarily on the non-degenerate spectral cutoff $\lambda_k(\tau) > \lambda_{k+1}(\tau)$, addressing degenerate boundaries separately.
+
+For a deterministic unitary generator $\mathcal S = \{\sigma_\theta = \Tr_E(U(\theta)\ket{0^{m+a}}\bra{0^{m+a}}U(\theta)^\dagger) : \theta \in \Theta\} \subseteq \States$ with $a$ discarded ancillas and $g$ cross-register entangling gates of operator Schmidt ranks $q_\ell$, the circuit rank is bounded by $K_{\mathrm{eff}} = \min\{2^m, 2^a, \prod_{\ell=1}^g q_\ell\}$~\cite{Naidenko2026}. In a zero-sum qGAN formulation with payoff $u(\sigma, D) = \Tr(D(\tau - \sigma))$ over $(\sigma, D) \in \mathcal S \times \AllEffects$, Helstrom's theorem~\cite{Helstrom1976} gives $\max_{D \in \AllEffects} u(\sigma, D) = \Delta(\sigma, \tau)$. Letting $r = \inf_{\sigma \in \mathcal S} \Delta(\sigma, \tau)$ and $r_{\mathrm{cvx}} = \inf_{\rho \in \overline{\conv(\mathcal S)}} \Delta(\rho, \tau)$, the one-sided player exploitabilities of a strategy pair $(\sigma_*, D_*)$ are $\eta_D(\sigma_*, D_*) = \Delta(\sigma_*, \tau) - u(\sigma_*, D_*)$ and $\eta_G(\sigma_*, D_*) = u(\sigma_*, D_*) - \inf_{\sigma \in \mathcal S} u(\sigma, D_*)$, satisfying $\inf_{\mathcal S \times \AllEffects}(\eta_D + \eta_G) = r - r_{\mathrm{cvx}}$~\cite{Naidenko2026}.
+
+Where noted in our numerical benchmarks, we use the $3$-qubit ($m=3, d=8$) open-boundary Heisenberg spin chain from~\cite{Naidenko2026},
+\begin{equation}
+    \label{eq:heisenberg_H}
+    H = \sum_{i=1}^{2}\bigl(X_iX_{i+1} + Y_iY_{i+1} + Z_iZ_{i+1}\bigr) + 0.5\sum_{i=1}^3 Z_i,
+\end{equation}
+at inverse temperature $\beta = 1.0$ ($\tau = e^{-\beta H}/Z_\beta$), whose spectrum is $\{-4.5, -3.5, -0.5, +0.5\ (\times 2), +1.5, +2.5, +3.5\}$ with leading Gibbs weights $\lambda_1 \approx 0.7126$, $\lambda_2 \approx 0.2621$, $\lambda_3 \approx 0.0131$, $\lambda_4 = \lambda_5 \approx 0.0048$, and spectral tails $T_1 \approx 0.2874$, $T_2 \approx 0.0253$, $T_3 \approx 0.01226$, and $T_4 \approx 0.0075$.
+
+\subsection{Affine Isomorphism and Interior Smoothness}
+
+Equation~\eqref{eq:opt_family} admits a transparent physical decomposition. Dividing and multiplying by $T_k(\tau) = 1 - \Tr(P_k\tau)$, every state $\sigma \in \OptSet$ is expressed as a convex combination:
+\begin{equation}
+    \label{eq:affine_iso}
+    \sigma \in \OptSet \iff \sigma = \bigl(1 - T_k(\tau)\bigr)\sigma_k + T_k(\tau)\,\rho_k,
+\end{equation}
+where $\sigma_k = \frac{P_k\tau P_k}{1 - T_k(\tau)}$ is the canonical normalized spectral truncation and $\rho_k = \frac{R}{T_k(\tau)} \in \mathsf S(\ran P_k)$ is an \emph{arbitrary} density matrix supported on the $k$-dimensional subspace $\ran(P_k)$.
+
+\begin{proposition}[Affine Dimension and Smooth Relative Interior]
+\label{prop:smoothness}
+Assume $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau) > 0$. Then:
+\begin{enumerate}
+    \item $\OptSet$ is affinely isomorphic to $\mathsf S(\ran P_k)$, forming a compact convex body of real dimension $k^2 - 1$ over $\mathbb C$ (or $\frac{k(k+1)}{2} - 1$ over $\mathbb R$).
+    \item At any interior optimizer $\sigma_* \in \relint\OptSet$ (i.e., $R \succ 0$ on $\ran(P_k)$) and for any smooth circuit parameterization $\theta \mapsto \sigma_\theta$ satisfying $\rank(\sigma_\theta) \le k$ and $\sigma_{\theta_*} = \sigma_*$, the negative spectrum of $\tau - \sigma_\theta$ remains strictly separated from zero in a neighborhood of $\theta_*$ (even if $\ker\tau \neq \{0\}$). Consequently, $\theta \mapsto \Delta(\sigma_\theta, \tau)$ is $C^\infty$-smooth near $\theta_*$ with $\nabla_\theta \Delta(\sigma_{\theta_*}, \tau) = 0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Item~1 follows directly from~\eqref{eq:affine_iso}, as $\rho_k \mapsto (1-T_k)\sigma_k + T_k\rho_k$ is an invertible affine map from $\mathsf S(\ran P_k)$ onto $\OptSet$. For Item~2, at $\theta_*$ we have the orthogonal block decomposition $\tau - \sigma_* = (-R) \oplus \tau_{\mathrm{tail}}$, where $-R \prec 0$ on $\ran(P_k)$ has $k$ strictly negative eigenvalues bounded above by $-\lambda_{\min}(R) < 0$, while $\tau_{\mathrm{tail}} = (I - P_k)\tau(I - P_k) \succeq 0$ on $\ran(I - P_k)$. For any state $\sigma_\theta \succeq 0$ with $\rank(\sigma_\theta) \le k$, the Hermitian difference $\tau - \sigma_\theta$ coincides as a quadratic form with $\tau \succeq 0$ on $\ker(\sigma_\theta)$ (i.e., $\bra{\psi}(\tau - \sigma_\theta)\ket{\psi} = \bra{\psi}\tau\ket{\psi} \ge 0$ for all $\ket{\psi} \in \ker(\sigma_\theta)$), a subspace of dimension at least $d - k$. By the Courant--Fischer min-max theorem, $\tau - \sigma_\theta$ can have \emph{at most} $k$ strictly negative eigenvalues. By continuity of eigenvalues, in an open neighborhood of $\theta_*$ the operator $\tau - \sigma_\theta$ therefore possesses \emph{exactly} $k$ strictly negative eigenvalues (all lying below $-\frac{1}{2}\lambda_{\min}(R)$), while all remaining $d - k$ eigenvalues remain non-negative ($\ge 0$). Since $0 \preceq \tau, \sigma_\theta \preceq I$ ensures $\tau - \sigma_\theta \succeq -I$, a fixed bounded contour enclosing $[-1, -\frac{1}{2}\lambda_{\min}(R)]$ (crossing the real axis below $-1$ and in the spectral gap $(-\frac{1}{2}\lambda_{\min}(R), 0)$) isolates the negative spectrum, so the Riesz spectral projector $P_-(\tau - \sigma_\theta)$ onto the negative eigenspace is $C^\infty$-smooth in $\theta$ near $\theta_*$. Since $\Tr(\tau - \sigma_\theta) = 0$, the trace distance equals $\Delta(\sigma_\theta, \tau) = -\Tr\bigl(P_-(\tau - \sigma_\theta)(\tau - \sigma_\theta)\bigr)$, which is $C^\infty$-smooth around $\theta_*$. Because $\Delta(\sigma_\theta, \tau) \ge T_k(\tau)$ holds globally on $\{\rank\sigma_\theta \le k\}$ with equality at $\theta_*$, Fermat's theorem yields $\nabla_\theta \Delta(\sigma_{\theta_*}, \tau) = 0$.
+\end{proof}
+
+\begin{remark}[Boundary Origin of Subgradient Plateaus]
+Proposition~\ref{prop:smoothness} illuminates a geometric mechanism behind the nonzero subgradient plateaus ($\|\nabla_\theta \Delta\| \sim 0.1\text{--}0.4$) observed for fixed-step Adam ($\alpha = 0.08$) in~\cite{Naidenko2026}. Non-smoothness in $\Delta(\sigma_\theta, \tau)$ occurs on the boundary $\partial\OptSet$ where $\det R = 0$ (or when $\tau - \sigma_\theta$ crosses zero eigenvalues outside $\OptSet$). As shown in Section~\ref{sec:noise_buffer}, the smooth ball around the center of $\OptSet$ has operator-norm radius $T_k(\tau)/k$ ($\approx 0.0127$ for $k=2$, $\approx 0.0019$ for $k=4$). Because Adam normalizes gradients so that coordinate updates maintain $|\Delta\theta_i| \sim \alpha$, steps with $\alpha = 0.08 \gg T_k(\tau)/k$ can overshoot the smooth interior in state space and chatter across the boundary $\det R = 0$ (provided $\normop{\partial_\theta \sigma_\theta}$ is $\mathcal O(1)$). Reducing $\alpha$ below $(T_k/k)/\normop{\partial_\theta\sigma_\theta}$ (e.g., via cosine annealing) or switching to the $C^1$-smooth set-distance objective of Section~\ref{sec:algorithmic} eliminates this boundary chattering. Note that a standard negative-entropy regularizer $+\mu\Tr(\sigma_\theta\log\sigma_\theta)$ only prevents rank collapse of $\sigma_\theta$ rather than zero-eigenvalue crossings of $\tau - \sigma_\theta$, and whenever $I_{P_k}/k \notin \relint\OptSet$ (i.e., $\lambda_1(\tau) \ge 1/k$), it still pulls toward the unique boundary point on $\partial\OptSet$ closest in relative entropy to $I_{P_k}/k$, whereas a local barrier $-\mu\log\det_{\ran P_k}[P_k(\sigma_\theta - \tau)P_k]$ keeps iterates inside the $C^\infty$-smooth domain $P_k(\sigma_\theta - \tau)P_k \succ 0$ on $\ran(P_k)$---and thus strictly inside $\relint\OptSet$ at zero leakage---once initialized there.
+\end{remark}
+
+\subsection{Universal Equilibrium Discriminator and Exact Two-Step Certification}
+
+A striking consequence of the block decomposition $\tau - \sigma = (-R) \oplus \tau_{\mathrm{tail}}$ is that the positive eigenspace of $\tau - \sigma$ is completely invariant across $\OptSet$.
+
+\begin{theorem}[Universal Optimal Discriminator and Saddle-Point Manifold]
+\label{thm:universal_disc}
+Suppose $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau) > 0$. Then for every optimizer $\sigma \in \OptSet$ (including the boundary $\partial\OptSet$), the tail subspace projector
+\begin{equation}
+    \label{eq:universal_D}
+    D_* = I - P_k
+\end{equation}
+is a universal optimal Helstrom discriminator effect independent of $R$; moreover, whenever $\sigma \in \relint\OptSet$ and $\lambda_d(\tau) > 0$, $D_* = I - P_k$ is the \emph{unique} optimal effect $P_+(\tau - \sigma)$. Consequently:
+\begin{enumerate}
+    \item In an adversarial qGAN where the generator family satisfies $\OptSet \subseteq \mathcal S \subseteq \{\sigma \in \States : \supp(\sigma) \subseteq \ran(P_k)\}$ (so that $r = r_{\mathrm{cvx}} = T_k(\tau)$), the game admits a continuous saddle-point manifold $\OptSet \times \{I - P_k\}$; the discriminator does not need to co-adapt as the generator moves inside $\OptSet$.
+    \item Evaluating the single fixed binary measurement $\{P_k, I - P_k\}$ certifies the full trace distance across the entire manifold: $\Tr\bigl((I - P_k)(\tau - \sigma)\bigr) = T_k(\tau) = \Delta(\sigma, \tau)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For any $\sigma \in \OptSet$, we have $\tau - \sigma = (-R) \oplus \tau_{\mathrm{tail}}$ with $-R \preceq 0$ on $\ran(P_k)$ and $\tau_{\mathrm{tail}} \succeq 0$ on $\ran(I - P_k)$. Hence $\Tr\bigl((I - P_k)(\tau - \sigma)\bigr) = \Tr\tau_{\mathrm{tail}} = T_k(\tau) = \Delta(\sigma, \tau)$, confirming optimality of $D_* = I - P_k$ across the entire closed set $\OptSet$. Whenever $\sigma \in \relint\OptSet$ and $\lambda_d(\tau) > 0$, $-R \prec 0$ holds strictly on $\ran(P_k)$ and $\tau_{\mathrm{tail}} \succ 0$ holds strictly on $\ran(I - P_k)$; by Helstrom's theorem~\cite{Helstrom1976}, any optimal effect must vanish on the negative eigenspace $\ran(P_k)$ and equal the identity on the strictly positive eigenspace $\ran(I - P_k)$, forcing uniqueness $D_* = I - P_k$. Under $\supp(\sigma) \subseteq \ran(P_k)$ for all $\sigma \in \mathcal S$, the payoff against $D_* = I - P_k$ is constant across $\mathcal S$: $u(\sigma, I - P_k) = \Tr((I - P_k)\tau) - \Tr((I - P_k)\sigma) = T_k(\tau)$, giving $\eta_G(\sigma, I - P_k) = 0$ and $\eta_D(\sigma, I - P_k) = 0$ for every $\sigma \in \OptSet$.
+\end{proof}
+
+\begin{remark}[Behavior when $\mathcal S$ Leaks Outside $\ran(P_k)$]
+When $\mathcal S$ contains states with nonzero leakage into $\ran(I - P_k)$ (so that mixing with a leaking state can yield $r_{\mathrm{cvx}} < r = T_k(\tau)$ when $\lambda_d > 0$), $I - P_k$ is no longer a global saddle-point or minimal-exploitability discriminator: indeed, $\inf_{\sigma \in \mathcal S} u(\sigma, I - P_k) = T_k(\tau) - \sup_{\sigma \in \mathcal S} \Tr((I - P_k)\sigma)$ can drop well below $r_{\mathrm{cvx}}$ (down to $T_k - 1$), making $\eta_G(\sigma_*, I - P_k) > r - r_{\mathrm{cvx}}$ unless $\supp(\mathcal S) \subseteq \ran(P_k)$. In that case, $\OptSet \times \{I - P_k\}$ remains a local equilibrium under intra-$\ran(P_k)$ generator perturbations rather than a global Nash equilibrium on $\mathcal S \times \AllEffects$, and minimal exploitability $\inf(\eta_D + \eta_G) = r - r_{\mathrm{cvx}}$ is attained at a different maximin discriminator $D_v \neq I - P_k$~\cite{Naidenko2026}.
+\end{remark}
+
+From~\eqref{eq:opt_family} and Theorem~\ref{thm:universal_disc}, we obtain an operational \textbf{global optimality certificate} that verifies convergence without trusting the optimizer (note that zero leakage into $I - P_k$ already forces $\supp(\sigma) \subseteq \ran(P_k)$ and hence $\rank\sigma \le k$):
+
+\begin{corollary}[Exact Two-Step Global Optimality Certificate and Finite-Shot Stability]
+\label{cor:global_cert}
+Let $\sigma \in \States$ and assume $\lambda_k(\tau) > \lambda_{k+1}(\tau)$. Then $\rank\sigma \le k$ and $\sigma$ attains the global minimum $\Delta(\sigma, \tau) = T_k(\tau)$ if and only if two verifiable conditions hold:
+\begin{enumerate}
+    \item \textbf{Zero subspace leakage:} $\Tr\bigl((I - P_k)\sigma\bigr) = 0$ (verified via a single binary projection measurement).
+    \item \textbf{Block dominance (PSD check):} $P_k(\sigma - \tau)P_k \succeq 0$ on the $k$-dimensional block $\ran(P_k)$ (verified by a $k \times k$ tomographically reconstructed density block).
+\end{enumerate}
+Moreover, under finite-shot statistical tolerances $\Tr\bigl((I - P_k)\sigma\bigr) \le \varepsilon_{\mathrm{leak}}$ and $P_k(\sigma - \tau)P_k \succeq -\varepsilon_{\mathrm{psd}} P_k$ (for any $\sigma \in \States$, without assuming $\rank\sigma \le k$), the excess trace-distance error satisfies the exact quantitative bound
+\begin{equation}
+    \label{eq:cert_stability}
+    \Delta(\sigma, \tau) - T_k(\tau) \le \sqrt{\varepsilon_{\mathrm{leak}}} + k\,\varepsilon_{\mathrm{psd}}.
+\end{equation}
+Furthermore, if $\sigma$ satisfies the strict interior block margin $P_k(\sigma - \tau)P_k \succeq \mu P_k$ on $\ran(P_k)$ for some $\mu > 0$ (e.g., $\mu \approx T_k(\tau)/k$ near $\sigma_{\mathrm{center}}$), the square-root sensitivity improves to linear in the leakage:
+\begin{equation}
+    \label{eq:cert_stability_linear}
+    \begin{aligned}
+    \Delta(\sigma, \tau) - T_k(\tau) \le \frac{\varepsilon_{\mathrm{leak}}}{\mu}
+    \\ \Bigl(\text{and } \le \frac{(1 - \varepsilon_{\mathrm{leak}})\varepsilon_{\mathrm{leak}}}{\mu} \text{ for } \varepsilon_{\mathrm{leak}} \le \tfrac{1}{2}\Bigr).
+    \end{aligned}
+\end{equation}
+\end{corollary}
+
+\begin{proof}
+The exact characterization follows directly from~\eqref{eq:opt_family}. For the quantitative bound~\eqref{eq:cert_stability}, let $\varepsilon' = \Tr\bigl((I - P_k)\sigma\bigr) \le \varepsilon_{\mathrm{leak}}$. Decomposing $\tau - \sigma$ into diagonal and off-diagonal blocks relative to $P_k$ and $I - P_k$, Schatten H\"older's inequality yields $\normone{P_k\sigma(I - P_k)} = \normone{(P_k\sigma^{1/2})(\sigma^{1/2}(I - P_k))} \le \sqrt{\Tr(P_k\sigma)\Tr((I-P_k)\sigma)} = \sqrt{(1 - \varepsilon')\varepsilon'} \le \sqrt{\varepsilon_{\mathrm{leak}}}$. On $\ran(P_k)$, the Hermitian matrix $A = P_k(\sigma - \tau)P_k = A_+ - A_-$ satisfies $\Tr A = (1 - \varepsilon') - (1 - T_k(\tau)) = T_k(\tau) - \varepsilon'$ and $A_- \preceq \varepsilon_{\mathrm{psd}} P_k$ ($\Tr A_- \le k\,\varepsilon_{\mathrm{psd}}$), whence $\normone{A} = \Tr A + 2\Tr A_- \le T_k(\tau) - \varepsilon' + 2k\,\varepsilon_{\mathrm{psd}}$. Adding $\normone{\tau_{\mathrm{tail}}} = T_k(\tau)$, $\normone{(I - P_k)\sigma(I - P_k)} = \varepsilon'$, and $2\normone{P_k\sigma(I - P_k)} \le 2\sqrt{\varepsilon_{\mathrm{leak}}}$ via the triangle inequality and dividing by $2$ yields~\eqref{eq:cert_stability}.
+
+For~\eqref{eq:cert_stability_linear}, let $A = P_k(\sigma - \tau)P_k \succeq \mu P_k$ on $\ran(P_k)$, $B = P_k\sigma(I - P_k)$, $C = \tau_{\mathrm{tail}} \succeq 0$, and $D_\sigma = (I - P_k)\sigma(I - P_k) \succeq 0$, so that $\tau - \sigma = \bigl(\begin{smallmatrix} -A & -B \\ -B^\dagger & C - D_\sigma \end{smallmatrix}\bigr)$ in the splitting $\ran(P_k) \oplus \ran(I - P_k)$. Setting $N = \bigl(\begin{smallmatrix} A & B \\ B^\dagger & B^\dagger A^{-1} B \end{smallmatrix}\bigr) \succeq 0$ (where $A^{-1}$ is taken on $\ran(P_k)$ and vanishes on $\ran(I - P_k)$), we obtain $\tau - \sigma = -N + \bigl(0 \oplus (C + B^\dagger A^{-1} B - D_\sigma)\bigr)$. Applying the triangle inequality with $N \succeq 0$, $C + B^\dagger A^{-1} B \succeq 0$, and $D_\sigma \succeq 0$ yields
+\[
+    \begin{aligned}
+    \normone{\tau - \sigma} \le \Tr(N) + \Tr(C + B^\dagger A^{-1} B) + \Tr(D_\sigma)\\
+    = \bigl(T_k(\tau) - \varepsilon' + \Tr(B^\dagger A^{-1} B)\bigr)\\ 
+    + T_k(\tau) + \Tr(B^\dagger A^{-1} B) + \varepsilon'.
+    \end{aligned}
+\]
+Dividing by $2$ cancels $\varepsilon'$ and gives $\Delta(\sigma, \tau) - T_k(\tau) \le \Tr(B^\dagger A^{-1} B) \le \mu^{-1}\normF{B}^2 \le \mu^{-1}\normone{B}^2 \le \mu^{-1}(1 - \varepsilon')\varepsilon'$, which implies~\eqref{eq:cert_stability_linear} for all $\varepsilon' \le \varepsilon_{\mathrm{leak}}$.
+\end{proof}
+
+\begin{remark}[Robustness to Inaccurate Subspace Estimates $\hat P_k$]
+When Corollary~\ref{cor:global_cert} is evaluated with an approximate projector $\hat P_k$ (e.g., obtained via qPCA~\cite{Lloyd2014}, VQSD~\cite{LaRose2019}, or SSVQE~\cite{Nakanishi2019}) satisfying $\normop{\hat P_k - P_k} \le \eta < 1$, the certificate degrades smoothly in $\eta$. First, $|\Tr\bigl((\hat P_k - P_k)\sigma\bigr)| \le \eta$ implies that an observed leakage $\Tr\bigl((I - \hat P_k)\sigma\bigr) \le \hat\varepsilon_{\mathrm{leak}}$ bounds the true leakage by $\varepsilon_{\mathrm{leak}} \le \hat\varepsilon_{\mathrm{leak}} + \eta$. Second, setting $H := \sigma - \tau$ ($\normop{H} \le 1$), the identity $P_k H P_k - \hat P_k H \hat P_k = (P_k - \hat P_k) H P_k + \hat P_k H (P_k - \hat P_k)$ gives $\normop{P_k H P_k - \hat P_k H \hat P_k} \le 2\eta$; hence $\hat P_k(\sigma - \tau)\hat P_k \succeq -\hat\varepsilon_{\mathrm{psd}} \hat P_k$ ensures $P_k(\sigma - \tau)P_k \succeq -(\hat\varepsilon_{\mathrm{psd}} + 2\eta) P_k$, yielding $\Delta(\sigma, \tau) - T_k(\tau) \le \sqrt{\hat\varepsilon_{\mathrm{leak}} + \eta} + k(\hat\varepsilon_{\mathrm{psd}} + 2\eta)$ in~\eqref{eq:cert_stability}. Likewise, since $P_k - P_k\hat P_k P_k = P_k(P_k - \hat P_k)^2 P_k \preceq \eta^2 P_k$, a strict interior margin $\hat P_k(\sigma - \tau)\hat P_k \succeq \hat\mu \hat P_k$ guarantees $P_k(\sigma - \tau)P_k \succeq \mu_{\mathrm{eff}} P_k$ with $\mu_{\mathrm{eff}} := \hat\mu(1 - \eta^2) - 2\eta$, restoring linear sensitivity $(\hat\varepsilon_{\mathrm{leak}} + \eta)/\mu_{\mathrm{eff}}$ in~\eqref{eq:cert_stability_linear} whenever $\mu_{\mathrm{eff}} > 0$ (and if $\hat P_k\tau\hat P_k$ is further replaced by an estimate $\hat\tau_k$ supported on $\ran(\hat P_k)$ with $\normop{\hat\tau_k - \hat P_k\tau\hat P_k} \le \eta_\tau$, then $\hat\varepsilon_{\mathrm{psd}}$ shifts by $+\eta_\tau$ and $\mu_{\mathrm{eff}}$ by $-\eta_\tau$).
+\end{remark}
+
+\begin{remark}[Subspace + Padding Paradigm, Verification Cost, and Degenerate Drift]
+Corollary~\ref{cor:global_cert} motivates a decoupled synthesis architecture---\textbf{``Subspace + Padding''}: rather than performing a full $d$-dimensional spectral decomposition of $\tau$ or aligning strictly to the single fixed truncation $\sigma_k$, one needs only identify the leading subspace projector $P_k$ and its restricted $k \times k$ block $P_k \tau P_k$, adding \emph{any} hardware-convenient padding $T_k(\tau)\rho_k$. Note that physically executing the binary measurement $\{P_k, I - P_k\}$, preparing $P_k\tau P_k$, or reconstructing the $k \times k$ block requires implementing the subspace-rotating unitary for $P_k$ (available via classical diagonalization or subspace-learning algorithms such as qPCA~\cite{Lloyd2014}, VQSD~\cite{LaRose2019}, or SSVQE~\cite{Nakanishi2019}); thus Corollary~\ref{cor:global_cert} is best suited to moderate or structured targets where $P_k$ is classically or variationally accessible. Furthermore, when $\lambda_k(\tau) = \lambda_{k+1}(\tau)$ (as in the Heisenberg benchmark at $k=4$ where $\lambda_4 = \lambda_5$~\cite{Naidenko2026}), the full minimizer set is a \emph{non-convex} union over the Grassmannian of Ky Fan--optimal projectors $P = P_> + \Pi_W$ (mixing two minimizers from distinct subspaces increases rank above $k$). Movement along $\Pi_W$ creates continuous flat parameter directions, explaining parameter drift at constant loss $\Delta = T_k(\tau)$.
+\end{remark}
+
+\section{Algorithmic Consequences: Separable Compilation, Noise Buffers, and Observable Recovery}
+\label{sec:algorithmic}
+
+\subsection{Elimination of Parasitic Entanglement in State Compilation}
+
+Variational algorithms such as Quantum Mixed State Compiling (QMSC)~\cite{Ezzell2023} often classically truncate $\tau \mapsto \sigma_k$ and train a parameterized circuit to minimize infidelity or Hilbert--Schmidt distance to the fixed state $\sigma_k$. Theorem~4.1 of~\cite{Naidenko2026} shows that targeting $\sigma_k$ is architecturally suboptimal: rotating into the exact eigenbasis of $\tau$ can demand deep, heavily entangling circuits, whereas non-diagonal perturbations $R \succeq 0$ rotate the eigenbasis inside $\ran(P_k)$ and can drastically reduce circuit complexity.
+
+\begin{theorem}[Separation of Entanglement Complexity Between Diagonal and Non-Diagonal Minimizers]
+\label{thm:entanglement_sep}
+There exist target density matrices $\tau \in \States$ and truncation ranks $k \ge 2$ such that \emph{every} diagonal minimizer $\sigma_{\mathrm{diag}} \in \OptSet$ (diagonal in the eigenbasis of $\tau$, including $\sigma_k$) is strictly entangled across the bipartitions separating the active qubits ($1 \mid 23$ and $2 \mid 13$), whereas $\OptSet$ contains a \emph{fully separable product-state mixture} $\sigma_{\mathrm{prod}}$ achieving the exact global optimum $\Delta(\sigma_{\mathrm{prod}}, \tau) = T_k(\tau)$ with zero inter-qubit entangling gates. In particular, $\sigma_{\mathrm{prod}}$ serves as a direct, constructive counterexample to the diagonal-only completeness claim of Lemma~3 and Theorem~2 (Eq.~(45)) in~\cite{Ezzell2022}.
+\end{theorem}
+
+\begin{proof}
+We construct an explicit analytical example on an active two-qubit register ($\{\ket{00},\ket{01},\ket{10},\ket{11}\}$, embedded into $m=3$ qubits, $d=8$, by tensoring with $\ket{0}$ on qubit $3$ so that $\lambda_2(\tau) > \lambda_3(\tau)$ strictly). Let $\ket{+} = (\ket{0}+\ket{1})/\sqrt{2}$ and define the orthonormal basis on $\ran(P_2)$ (suppressing $\otimes\ket{0}_3$ for brevity) by
+\[
+    \begin{aligned}
+    \ket{v_1} = \cos\vartheta\,\ket{00} + \sin\vartheta\,\ket{1+}, \\
+    \ket{v_2} = -\sin\vartheta\,\ket{00} + \cos\vartheta\,\ket{1+},
+    \end{aligned}
+\]
+with $\sin\vartheta = 0.2$ ($\cos^2\vartheta = 0.96$). Let $\tau$ have leading eigenvalues $\lambda_1 = 0.55$, $\lambda_2 = 0.15$, and six trailing eigenvalues $\lambda_3 = \dots = \lambda_8 = 0.05$ distributed over $\ran(I - P_2)$, so that $\lambda_2 > \lambda_3$ strictly and $T_2(\tau) = 0.30$.
+
+\emph{Part 1 (All diagonal minimizers are entangled across $1\mid 23$ and $2\mid 13$):} Any diagonal state in $\OptSet$ has the form $\sigma_{\mathrm{diag}} = w_1\ket{v_1}\bra{v_1} + w_2\ket{v_2}\bra{v_2}$ with $w_1 \ge \lambda_1 = 0.55$, $w_2 \ge \lambda_2 = 0.15$, and $w_1 + w_2 = 1$, forcing $w_1 - w_2 \ge 0.10 > 0$. Because qubit $3$ is in $\ket{0}\bra{0}_3$, partial transposition with respect to either $1 \mid 23$ ($\Gamma_1$) or $2 \mid 13$ ($\Gamma_2$) reduces to partial transposition on the active two-qubit block. Expanding $\sigma_{\mathrm{diag}}$ on $\{\ket{00}, \ket{01}, \ket{10}, \ket{11}\}$ gives $(01,01)$-entry equal to $0$, $(01,11)$-entry equal to $0$, and $(00,11)$-entry equal to $\delta/\sqrt{2}$, where $\delta = (w_1 - w_2)\sin\vartheta\cos\vartheta > 0$. Because $\sigma_{\mathrm{diag}}$ is real symmetric, its partial transposes satisfy $\sigma_{\mathrm{diag}}^{\Gamma_1} = (\sigma_{\mathrm{diag}}^{\Gamma_2})^T = \sigma_{\mathrm{diag}}^{\Gamma_2}$; both map the $(00,11)$ entry to the $(01,10)$ position while leaving the $(01,01)$ and $(01,11)$ entries equal to $0$. Testing the Peres--Horodecki positive partial transpose (PPT) criterion~\cite{Peres1996,Horodecki1996} on $x = (0, 1, -\varepsilon, \varepsilon)^T$ therefore yields for both bipartitions $\Gamma_1$ and $\Gamma_2$:
+\[
+    \bra{x} \sigma_{\mathrm{diag}}^{\Gamma_{1,2}} \ket{x} = -\sqrt{2}\,\delta\,\varepsilon + \mathcal O(\varepsilon^2) < 0
+\]
+for sufficiently small $\varepsilon > 0$. Thus, $\sigma_{\mathrm{diag}}$ has a negative partial-transpose eigenvalue across both active bipartitions for \emph{all} diagonal weights $(w_1, w_2)$.
+
+\emph{Part 2 (Separable non-diagonal minimizer):} Consider the convex mixture of product states (tensored with $\ket{0}_3$)
+\[
+    \sigma_{\mathrm{prod}} = 0.7\,\ket{00}\bra{00} + 0.3\,\ket{1+}\bra{1+}.
+\]
+In the eigenbasis $\{\ket{v_1}, \ket{v_2}\}$, using $\ket{00} = \cos\vartheta\ket{v_1} - \sin\vartheta\ket{v_2}$ and $\ket{1+} = \sin\vartheta\ket{v_1} + \cos\vartheta\ket{v_2}$, the remainder matrix $R = \sigma_{\mathrm{prod}} - P_2\tau P_2$ equals
+\[
+    \begin{aligned}
+    R = \begin{pmatrix}
+        0.684 - 0.55 & -0.08\sqrt{0.96} \\
+        -0.08\sqrt{0.96} & 0.316 - 0.15
+    \end{pmatrix}\\
+    \approx \begin{pmatrix}
+        0.134 & -0.07838 \\
+        -0.07838 & 0.166
+    \end{pmatrix}.
+    \end{aligned}
+\]
+Here $R_{1,1} = 0.134 > 0$, $\det R = 0.134 \times 0.166 - 0.0064 \times 0.96 = +0.0161 > 0$, and $\Tr R = 0.30 = T_2(\tau)$. By Theorem~4.1 of~\cite{Naidenko2026}, $\sigma_{\mathrm{prod}} \in \mathcal O_2(\tau)$ attains $\Delta(\sigma_{\mathrm{prod}}, \tau) = T_2(\tau) = 0.30$ exactly, despite being fully separable. The identical separation also holds directly on $m=2$ qubits ($d=4$, dropping the $\ket{0}_3$ factor) by setting $\lambda_1 = 0.55, \lambda_2 = 0.16, \lambda_3 = 0.15, \lambda_4 = 0.14$, giving $T_2(\tau) = 0.29$, where the corresponding non-diagonal remainder $R = \sigma_{\mathrm{prod}} - P_2\tau P_2$ has strictly positive eigenvalues $0.06585$ and $0.22415$.
+\end{proof}
+
+Fig.~\ref{fig:bloch_ok} serves as a graphical illustration of Theorem~\ref{thm:entanglement_sep}.
+
+\begin{figure*}[tbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{fig_bloch_ok.pdf}
+    \caption{Exact Bloch-disk geometry of $\mathcal O_2(\tau)$ for the counterexample of Theorem~\ref{thm:entanglement_sep} ($\lambda_1 = 0.55$, $\lambda_2 = 0.15$, $T_2(\tau) = 0.30$, $\sin\vartheta = 0.2$). \emph{(a)}~Real cross-section of $\mathsf S(\ran P_2)$ in the eigenbasis $\{\ket{v_1}, \ket{v_2}\}$, showing the separable chord $\conv\{\ket{00}\bra{00}, \ket{1+}\bra{1+}\}$ passing through $I_{P_2}/2$. \emph{(b)}~Magnified view of $\mathcal O_2(\tau)$, which forms an exact Euclidean disk of Bloch radius $T_2 = 0.30$ (corresponding to an intra-subspace operator-norm perturbation buffer of radius $T_2/2 = 0.15$ around $\sigma_{\mathrm{center}}$). Its $C^\infty$-smooth relative interior is bounded by $\partial\mathcal O_2(\tau)$ ($\det R = 0$), while diagonal minimizers collapse onto the vertical segment $x = 0$, $z \in [0.10, 0.70]$ (entangled everywhere, missing the separable chord); non-diagonal padding $R \succeq 0$ unlocks the highlighted separable segment containing $\sigma_{\mathrm{prod}}$.}
+    \label{fig:bloch_ok}
+\end{figure*}
+
+While Theorem~\ref{thm:entanglement_sep} shows that padding $R \succeq 0$ can absorb the entanglement of the truncated spectral block $P_k \tau P_k$, this freedom is constrained both by the structure of $\ran(P_k)$ and by the tail budget $\Tr R = T_k(\tau)$:
+
+\begin{proposition}[Necessary PPT Condition for Separable Compilation]
+\label{prop:sep_criterion}
+Assume $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau) > 0$. If $\OptSet$ contains a state $\sigma$ that is separable across a collection of bipartitions $A \mid A^c$, then
+\begin{equation}
+    \label{eq:sep_nec}
+    T_k(\tau) \ge \max_A \normF{\bigl((P_k\tau P_k)^{\Gamma_A}\bigr)_-},
+\end{equation}
+where $X_-$ denotes the negative spectral part of a Hermitian matrix $X = X_+ - X_-$ ($X_+, X_- \succeq 0$, $X_+ X_- = 0$).
+\end{proposition}
+
+\begin{proof}
+Write $\sigma = P_k\tau P_k + R \in \OptSet$ with $R \succeq 0$ and $\Tr R = T_k(\tau)$. For any bipartition $A \mid A^c$ across which $\sigma$ is separable, let $X_A := (P_k\tau P_k)^{\Gamma_A}$ and let $P_-$ project onto the negative eigenspace of $X_A$, so $(X_A)_- = -P_- X_A P_-$. By the PPT criterion, $\sigma^{\Gamma_A} = X_A + R^{\Gamma_A} \succeq 0$, whence $P_- R^{\Gamma_A} P_- \succeq -P_- X_A P_- = (X_A)_- \succeq 0$. By Weyl's monotonicity theorem, the eigenvalues of $P_- R^{\Gamma_A} P_-$ dominate those of $(X_A)_-$ termwise, giving $\normF{(X_A)_-} \le \normF{P_- R^{\Gamma_A} P_-} \le \normF{R^{\Gamma_A}}$. Because partial transposition merely permutes matrix entries, it preserves the Frobenius norm ($\normF{R^{\Gamma_A}} = \normF{R}$), and $R \succeq 0$ implies $\normF{R} \le \normone{R} = T_k(\tau)$. Maximizing over $A$ yields~\eqref{eq:sep_nec}.
+\end{proof}
+
+Proposition~\ref{prop:sep_criterion} provides a computable necessary condition for entanglement-free compilation, complementing the support-range constraint: because every $\sigma \in \OptSet$ satisfies $\sigma \succeq \lambda_k P_k \succ 0$ on $\ran(P_k)$, its support is fixed at $\supp(\sigma) = \ran(P_k)$, so a separable minimizer can exist in $\OptSet$ \emph{only if} $\ran(P_k)$ itself is spanned by product vectors (a range condition independent of $T_k(\tau)$ that fails generically across $\mathbb C^{d_A} \otimes \mathbb C^{d_B}$ whenever $k \le (d_A - 1)(d_B - 1)$, since a generic subspace of such dimension is completely entangled and contains no nonzero product vectors at all~\cite{Parthasarathy2004}). On the target of Theorem~\ref{thm:entanglement_sep}, $\ran(P_2) = \operatorname{span}\{\ket{00}, \ket{1+}\}$ contains only the two product states $\{\ket{00}, \ket{1+}\}$ (yielding the exact separability threshold $T_2 \ge 2|\bra{00}P_2\tau P_2\ket{1+}| \approx 0.1568$, while~\eqref{eq:sep_nec} gives the weaker bound $0.0448 \le 0.30$). By contrast, on the $3$-qubit Heisenberg benchmark~\eqref{eq:heisenberg_H} at $k=2$, every unit vector in $\ran(P_2)$ is strictly entangled (with smaller Schmidt coefficient $1/\sqrt{6} \approx 0.41$ across $1 \mid 23$ and $1/\sqrt{3} \approx 0.58$ across $2 \mid 13$), precluding any separable minimizer in $\mathcal O_2(\tau)$ regardless of $T_2$; for $k \in \{2, 3, 4\}$,~\eqref{eq:sep_nec} across $2 \mid 13$ also yields $\normF{((P_k\tau P_k)^{\Gamma_2})_-} \approx 0.2997$ at $k=2,3$ (and $> 0.294$ for every Ky Fan sector at degenerate $k=4$ since $\lambda_4 \approx 0.0048$), strictly exceeding $T_2 \approx 0.0253$, $T_3 \approx 0.0123$, and $T_4 \approx 0.0075$.
+
+\paragraph{Practical Protocols for Shallow Compilation.}
+Theorem~\ref{thm:entanglement_sep} immediately suggests two compilation upgrades:
+\begin{enumerate}
+    \item \textbf{Smooth Set-Distance Objective and \emph{A Posteriori} Certification:} Rather than compiling to a fixed point $\sigma_k$, minimize the squared Frobenius distance from the circuit state $\sigma_\theta$ to the entire closed convex optimal set $\OptSet$:
+    \begin{equation}
+        \label{eq:set_loss}
+        \mathcal L_{\mathrm{set}}(\theta) = \min_{\substack{\tilde R \succeq 0 \\ \Tr\tilde R = T_k(\tau)}} \normF{\sigma_\theta - V_k(\Lambda_k + \tilde R)V_k^\dagger}^2,
+    \end{equation}
+    where $V_k = [\ket{v_1}, \dots, \ket{v_k}] \in \mathbb C^{d\times k}$ ($P_k = V_k V_k^\dagger$) and $\Lambda_k = \diag(\lambda_1,\dots,\lambda_k)$. Defining the compressed $k \times k$ block $M_\theta = V_k^\dagger \sigma_\theta V_k$ and diagonalizing $M_\theta - \Lambda_k$, the inner optimization reduces in closed form to a Euclidean projection of the eigenvalues of $M_\theta - \Lambda_k$ onto the scaled simplex $\{r \in \mathbb R_+^k : \sum_{j=1}^k r_j = T_k(\tau)\}$. Because $\mathcal L_{\mathrm{set}}$ is the squared Frobenius distance to a closed convex set, it is $C^1$-smooth with state-space gradient $2\bigl(\sigma_\theta - \Pi_{\OptSet}(\sigma_\theta)\bigr)$ (where $\Pi_{\OptSet}(\sigma_\theta) = V_k(\Lambda_k + \tilde R_*)V_k^\dagger$ is the unique Frobenius projection onto $\OptSet$), smoothing out the non-smooth kinks of $\Delta(\sigma_\theta, \tau)$. Moreover, whenever $\rank(\sigma_\theta) \le k$ (so $\rank(\sigma_\theta - \Pi_{\OptSet}(\sigma_\theta)) \le 2k$), the triangle inequality and $\normone{X} \le \sqrt{\rank X}\normF{X}$ elevate $\mathcal L_{\mathrm{set}}(\theta)$ into a rigorous \emph{a posteriori} trace-distance certificate:
+    \begin{equation}
+        \label{eq:set_cert}
+    \begin{aligned}
+        \Delta(\sigma_\theta, \tau) - T_k(\tau) \le \Delta\bigl(\sigma_\theta, \Pi_{\OptSet}(\sigma_\theta)\bigr)\\ 
+\le \frac{1}{2}\sqrt{2k\,\mathcal L_{\mathrm{set}}(\theta)}.
+    \end{aligned}
+    \end{equation}
+
+    Furthermore, expanding~\eqref{eq:set_loss} via the orthogonal splitting $I = P_k + (I - P_k)$ separates the $d$-dimensional state purity from the $k\times k$ minimization, and expanding the Frobenius square cancels $\Tr(M_\theta^2)$ identically:
+    \begin{equation}
+        \label{eq:set_loss_decomp}
+    \begin{aligned}
+        \mathcal L_{\mathrm{set}}(\theta)
+        = \Tr(\sigma_\theta^2) - \Tr(M_\theta^2)\\ + \min_{\substack{\tilde R \succeq 0 \\ \Tr\tilde R = T_k(\tau)}} \normF{M_\theta - (\Lambda_k + \tilde R)}^2\\
+        = \Tr(\sigma_\theta^2) + \min_{\substack{\tilde R \succeq 0 \\ \Tr\tilde R = T_k(\tau)}} \Bigl[\normF{\Lambda_k + \tilde R}^2\\ - 2\Tr\bigl(M_\theta(\Lambda_k + \tilde R)\bigr)\Bigr].
+    \end{aligned}
+    \end{equation}
+    On quantum hardware, evaluating~\eqref{eq:set_loss_decomp} at fixed $\tilde R_*$---as well as its exact envelope derivative $\partial_{\theta_j}\mathcal L_{\mathrm{set}}(\theta) = \partial_{\theta_j}\Tr(\sigma_\theta^2) - 2\Tr\bigl((\partial_{\theta_j}M_\theta)(\Lambda_k + \tilde R_*)\bigr)$---is strictly linear in $M_\theta$ (eliminating the need to form an unbiased quadratic estimator of $\Tr(M_\theta^2)$) and therefore avoids full $d \times d$ tomography of $\sigma_\theta$, requiring only two-copy purity estimation of $\Tr(\sigma_\theta^2)$ alongside $\mathcal O(k^2/\varepsilon^2)$ tomographic measurements of the small $k\times k$ block $M_\theta$ using a subspace-rotating circuit for $V_k$.
+
+    Under finite-shot noise, computing $\tilde R_*(\hat M_\theta)$ and plugging the \emph{same} noisy estimate $\hat M_\theta$ into~\eqref{eq:set_loss_decomp} introduces a systematic downward plug-in bias by Jensen's inequality (since the pointwise minimum over $\tilde R$ of an affine function of $M_\theta$ is concave in $M_\theta$), which can make the empirical certificate~\eqref{eq:set_cert} optimistic and bias the stochastic gradient. This loss-evaluation bias is cleanly eliminated by two-batch sample splitting: a first measurement batch $\hat M_\theta^{(1)}$ selects a feasible matrix $\tilde R_1 = \tilde R_*(\hat M_\theta^{(1)})$, while an independent second batch $\hat M_\theta^{(2)}$ (alongside an independent purity estimate) is substituted into the linear functional~\eqref{eq:set_loss_decomp} and the gradient of the resulting majorizing upper-bound surrogate. Because \emph{any} feasible $\tilde R_1 \succeq 0$ ($\Tr\tilde R_1 = T_k(\tau)$) defines an upper bound on $\mathcal L_{\mathrm{set}}(\theta)$ by~\eqref{eq:set_loss}, evaluating~\eqref{eq:set_loss_decomp} at fixed $\tilde R_1$ on an independent batch $\hat M_\theta^{(2)}$ yields an unbiased estimate of that upper bound; adding a standard one-sided concentration margin $\delta_{\mathrm{stat}}$ before taking the square root rigorously preserves a high-probability \emph{a posteriori} certificate in~\eqref{eq:set_cert}. Note, however, that because the simplex projection $\hat M_\theta^{(1)} \mapsto \tilde R_*(\hat M_\theta^{(1)})$ is nonlinear and piecewise-smooth, $\mathbb E[\tilde R_*(\hat M_\theta^{(1)})] \neq \tilde R_*(M_\theta)$ in general, so the stochastic gradient of this majorizing surrogate still retains an $\mathcal O(N_{\mathrm{shot}}^{-1/2})$ finite-shot bias near simplex faces.
+
+    During training, this gradient bias can be eliminated entirely by treating $\tilde R \in \mathbb C^{k\times k}$ ($\tilde R \succeq 0$, $\Tr\tilde R = T_k(\tau)$) as an explicit joint optimization variable in $\min_{\theta, \tilde R} \bigl[\Tr(\sigma_\theta^2) + \normF{\Lambda_k + \tilde R}^2 - 2\Tr\bigl(M_\theta(\Lambda_k + \tilde R)\bigr)\bigr]$: for any iterate $(\theta_t, \tilde R_t)$ evaluated on fresh measurement shots, the partial gradients with respect to both $\theta$ and $\tilde R$ are strictly linear in the two-copy purity and $M_\theta$ expectation estimates and hence unbiased (reserving two-batch sample splitting solely for the final \emph{a posteriori} certificate).
+
+    Unlike black-box compilation protocols such as QMSC~\cite{Ezzell2023}, where Hilbert--Schmidt distances are estimated via two-copy SWAP tests without spectral knowledge, evaluating $M_\theta = V_k^\dagger \sigma_\theta V_k$ in~\eqref{eq:set_loss}--\eqref{eq:set_loss_decomp} assumes prior access to the leading $k$ eigenpairs $(V_k, \Lambda_k)$. Crucially, this avoids any operational circularity across three distinct regimes: (a)~\emph{classical-to-quantum shallow compilation}, where $(V_k, \Lambda_k)$ are obtained classically (e.g., via exact diagonalization, Lanczos, or tensor-network methods) and direct synthesis of the eigenbasis unitary $U_{V_k}$ would demand $\mathcal O(kd)$ entangling gates, whereas minimizing $\mathcal L_{\mathrm{set}}(\theta)$ classically compiles the target into an ultra-shallow or separable hardware circuit (Section~\ref{sec:num_demo}) without ever executing $U_{V_k}$ on quantum hardware; (b)~\emph{shadow-based hardware evaluation}, where the linear term $\Tr\bigl(M_\theta(\Lambda_k + \tilde R)\bigr) = \Tr(\sigma_\theta W)$ with $W := V_k(\Lambda_k + \tilde R)V_k^\dagger$ is estimated from classical shadows~\cite{Huang2020} of $\sigma_\theta$ without implementing $U_{V_k}^\dagger$, provided $W$ admits an efficient classical representation for the chosen shadow ensemble (e.g., a bounded-norm, low-locality Pauli decomposition for local Pauli shadows, or a stabilizer-tractable representation of $V_k$ for Clifford shadows, whose variance is controlled by $\Tr(W^2) = \normF{\Lambda_k + \tilde R}^2 \le 1$); and (c)~\emph{quantum circuit compression}, where an expensive subspace-learning unitary $U_{V_k}$ from qPCA~\cite{Lloyd2014}, VQSD~\cite{LaRose2019}, or SSVQE~\cite{Nakanishi2019} serves solely during training to distill preparation into a shallow working generator $\sigma_\theta$ for repeated downstream sampling.
+    \item \textbf{Separable-by-Construction Compilation vs.\ PPT Relaxation:} When $V_k$ and $\Lambda_k$ are known on moderate registers, one can select a low-entanglement target within $\OptSet$ beforehand by solving the heuristic PPT negativity relaxation (with partial transposition $\Gamma_A$ across bipartitions $A$):
+    \[
+        \min_{\substack{\tilde R \succeq 0 \\ \Tr\tilde R = T_k(\tau)}} \sum_{A} \normone{\bigl(V_k(\Lambda_k + \tilde R)V_k^\dagger\bigr)^{\Gamma_A}}.
+    \]
+    Note that unlike the purely $k \times k$ observable program in Proposition~\ref{prop:observable_sdp}, although the decision variable $\tilde R$ is $k\times k$, the partial-transpose constraints operate on $d \times d$ matrices ($2^m \times 2^m$) and scale exponentially in $m$; moreover, PPT is necessary and sufficient only in $2 \otimes 2$ and $2 \otimes 3$ systems, and for multipartite states ($m \ge 3$) vanishing PPT negativity across all bipartitions does not guarantee full separability. In practice, directly minimizing the smooth set-distance loss~\eqref{eq:set_loss} over a \emph{separable-by-construction} (product-mixture) ansatz (as demonstrated in Section~\ref{sec:num_demo}) avoids $2^m \times 2^m$ PPT constraints altogether. Likewise, in degenerate regimes ($\lambda_k = \lambda_{k+1}$), selecting an unentangled Ky Fan sector---such as $\ket{111}$ instead of the edge-entangled state $\frac{1}{\sqrt{2}}(\ket{001}-\ket{100})$ in the $3$-qubit Heisenberg chain~\eqref{eq:heisenberg_H} at $k=4$~\cite{Naidenko2026}---eliminates long-range entangling gates while achieving $T_4$.
+\end{enumerate}
+
+\subsection{Intra-Subspace Noise Buffer}
+\label{sec:noise_buffer}
+
+Within $\OptSet$, all states share identical trace-distance optimality, allowing us to choose a canonical representative that maximizes stability against intra-subspace perturbations.
+
+\begin{theorem}[Intra-Subspace Perturbation Buffer]
+\label{thm:noise_buffer}
+Consider the analytical center of $\OptSet$ (matching the canonical minimizer of Johnston and Li~\cite{Johnston2026}),
+\begin{equation}
+    \label{eq:sigma_center}
+    \sigma_{\mathrm{center}} = P_k\tau P_k + \frac{T_k(\tau)}{k}\,P_k.
+\end{equation}
+Let $E = E^\dagger$ be any traceless Hermitian perturbation supported inside $\ran(P_k)$ ($\supp(E) \subseteq \ran(P_k)$, $\Tr E = 0$) satisfying
+\begin{equation}
+    \label{eq:noise_ball}
+    \normop{E} \le \frac{T_k(\tau)}{k}
+    \ \text{(sufficiently, } \normone{E} \le \frac{2\,T_k(\tau)}{k}\text{)}.
+\end{equation}
+Then the perturbed state $\sigma_{\mathrm{center}} + E$ remains in $\OptSet$ and maintains \emph{identically zero loss degradation}:
+\begin{equation}
+    \Delta(\sigma_{\mathrm{center}} + E, \tau) \equiv T_k(\tau).
+\end{equation}
+In particular, any coherent unitary calibration error $U_{\mathrm{err}} = e^{-i H_{\mathrm{err}}}$ acting within $\ran(P_k)$ leaves the trace distance strictly invariant at $T_k(\tau)$ whenever $(\lambda_1 - \lambda_k)\normop{H_{\mathrm{err}}} \le \frac{T_k(\tau)}{k}$ (holding unconditionally for all intra-subspace unitaries when $\lambda_1 = \lambda_k$).
+\end{theorem}
+
+\begin{proof}
+Under $\supp(E) \subseteq \ran(P_k)$ and $\Tr E = 0$, we have $\sigma_{\mathrm{center}} + E = P_k\tau P_k + R_E$, where $R_E = \frac{T_k(\tau)}{k}P_k + E$ satisfies $\Tr R_E = T_k(\tau)$ and $\supp(R_E) \subseteq \ran(P_k)$. Whenever $\normop{E} \le T_k(\tau)/k$ (note that for traceless Hermitian $E$, $\normop{E} \le \frac{1}{2}\normone{E}$), Weyl's inequality ensures $\lambda_{\min}(R_E) \ge \frac{T_k(\tau)}{k} - \normop{E} \ge 0$, so $R_E \succeq 0$. By Theorem~4.1 of~\cite{Naidenko2026}, $\sigma_{\mathrm{center}} + E \in \OptSet$, proving $\Delta(\sigma_{\mathrm{center}} + E, \tau) = T_k(\tau)$. For a unitary perturbation $U_{\mathrm{err}} \sigma_{\mathrm{center}} U_{\mathrm{err}}^\dagger$ on $\ran(P_k)$, note that $U_{\mathrm{err}} P_k U_{\mathrm{err}}^\dagger = P_k$, so the perturbation acts solely on $P_k\tau P_k$ as $E = U_{\mathrm{err}}(P_k\tau P_k)U_{\mathrm{err}}^\dagger - P_k\tau P_k$. Using $\normop{U_{\mathrm{err}} A U_{\mathrm{err}}^\dagger - A} = \normop{[U_{\mathrm{err}}, A - c P_k]} \le 2\normop{(U_{\mathrm{err}} - I)P_k}\normop{A - c P_k}$ on $\ran(P_k)$ with $c = \frac{\lambda_1 + \lambda_k}{2}$ and $\normop{(U_{\mathrm{err}} - I)P_k} \le \normop{H_{\mathrm{err}}}$ gives $\normop{E} \le (\lambda_1 - \lambda_k)\normop{H_{\mathrm{err}}} \le \frac{T_k(\tau)}{k}$, ensuring $R_E \succeq 0$ (and $E = 0$ identically whenever $\lambda_1 = \lambda_k$).
+\end{proof}
+
+\begin{remark}[Scope of Protection and DFS Analogy]
+Theorem~\ref{thm:noise_buffer} provides a passive margin against coherent over-rotations and depolarizing fluctuations \emph{confined inside} the principal subspace $\ran(P_k)$. Operationally, this plays a role analogous to decoherence-free subspaces (DFS) or leakage-detecting encodings when $\ran(P_k)$ is protected by symmetry or hardware constraints. Because generic hardware noise (such as computational-basis dephasing, amplitude damping, or random Pauli errors) does not preserve $\ran(P_k)$ when $k \ll d$, the theorem does not confer general immunity to arbitrary physical noise: near $\sigma_{\mathrm{center}}$, leakage into $\ran(I - P_k)$ degrades trace distance at most linearly in the leakage trace via~\eqref{eq:cert_stability_linear} (with leading-order bound $\frac{k}{T_k(\tau)}\varepsilon_{\mathrm{leak}}$, where $\mu = \frac{T_k(\tau)}{k} - \mathcal O(\varepsilon_{\mathrm{leak}})$), whereas boundary minimizers ($\mu = 0$) exhibit the worst-case $\sqrt{\varepsilon_{\mathrm{leak}}}$ sensitivity of~\eqref{eq:cert_stability}. Moreover, for small tails ($T_2/2 \approx 0.0127$), the buffer radius is correspondingly modest.
+\end{remark}
+
+\subsection{Free Compensation of Non-Commuting Physical Observables}
+
+Truncating a Gibbs state $\tau_\beta = e^{-\beta H}/Z_\beta$ to rank $k$ systematically biases physical expectation values; for instance, $\Tr(H\sigma_k) < \Tr(H\tau_\beta)$ because high-energy tail weight $T_k(\tau_\beta)$ is collapsed onto low-lying eigenstates. Exploiting the $k^2-1$ non-diagonal degrees of freedom in $R$, this bias can be mitigated or eliminated at zero trace-distance cost via a genuine $k \times k$ convex program.
+
+\begin{proposition}[Observable-Compensated $k \times k$ Multi-Objective SDP]
+\label{prop:observable_sdp}
+Given target observables $O_1, \dots, O_M$ with reduced blocks $\tilde O_s = V_k^\dagger O_s V_k \in \mathbb C^{k\times k}$, weights $w_s > 0$, $T_k(\tau)>0$, and interior barrier parameter $\mu > 0$, solving the $k \times k$ strictly convex program over the positive definite slice \mbox{$\tilde R \succ 0$} (with $-\mu\log\det\tilde R \equiv +\infty$ on $\partial\OptSet$):
+\begin{equation}
+    \begin{aligned}
+    \label{eq:obs_sdp}
+    \tilde R_* = \arg\min_{\substack{\tilde R \in \mathbb C^{k\times k},\ \tilde R \succeq 0 \\ \Tr\tilde R = T_k(\tau)}}
+    \sum_{s=1}^M w_s \Bigl(\Tr\bigl(\tilde O_s(\Lambda_k + \tilde R)\bigr)\\ - \Tr(O_s \tau)\Bigr)^2 - \mu \log\det \tilde R
+    \end{aligned}
+\end{equation}
+selects an optimizer $\sigma_* = V_k(\Lambda_k + \tilde R_*)V_k^\dagger \in \OptSet$ maintaining exact trace-distance optimality $\Delta(\sigma_*, \tau) = T_k(\tau)$. Setting $\mu = 0$ reduces~\eqref{eq:obs_sdp} to a standard quadratic semidefinite program over the compact spectrahedron $\tilde R \succeq 0$, admitting solutions on the boundary $\partial\OptSet$. For each observable $O_s$, as $\tilde R$ varies across $\{\tilde R \succeq 0,\ \Tr\tilde R = T_k(\tau)\}$, $\Tr(O_s\sigma)$ spans the affine-shifted spectral interval
+\begin{equation}
+    \begin{aligned}
+    \label{eq:obs_interval}
+    \Bigl[\Tr(\tilde O_s\Lambda_k) + T_k(\tau)\lambda_{\min}(\tilde O_s),\\ \Tr(\tilde O_s\Lambda_k) + T_k(\tau)\lambda_{\max}(\tilde O_s)\Bigr].
+    \end{aligned}
+\end{equation}
+In particular, exact unbiased recovery $\Tr(O_s\sigma_*) = \Tr(O_s\tau)$ ($s=1,\dots,M$) is feasible if and only if the normalized tail expectation vector $\bigl(\Tr(O_s\tau_{\mathrm{tail}})/T_k(\tau)\bigr)_{s=1}^M$ lies in the mixed-state joint numerical range of $(\tilde O_1,\dots,\tilde O_M)$ over $\mathsf S(\ran P_k)$ (which is automatically convex for any $M \ge 1$, unlike the pure-state joint numerical range which can fail to be convex already for $M \ge 3$, e.g., the hollow Bloch sphere at $k=2$, rendering feasibility a convex SDP). Whenever it lies in the relative interior of this joint numerical range, the existence of a strictly positive-definite feasible matrix $\tilde R \succ 0$ is guaranteed by~\cite[Theorem~6.6]{Rockafellar1970}; maximizing $\log\det \tilde R$ subject to \mbox{$\tilde R \succ 0$}, $\Tr\tilde R = T_k(\tau)$, and $\Tr(\tilde O_s\tilde R) = \Tr(O_s\tau_{\mathrm{tail}})$ recovers all $M$ target expectations \emph{without} barrier bias at the unique strictly interior \emph{analytic center} (maximizing the geometric mean of the eigenvalues of $\tilde R$). By contrast, the generalized intra-subspace noise buffer radius $\gamma = \lambda_{\min}(\tilde R)$ (extending Theorem~\ref{thm:noise_buffer} and providing the maximal admissible block margin in~\eqref{eq:cert_stability_linear}) is directly maximized by the linear Chebyshev-center SDP $\max_{\tilde R \succeq \gamma I_k,\,\gamma \ge 0} \gamma$ subject to $\Tr\tilde R = T_k(\tau)$ and $\Tr(\tilde O_s\tilde R) = \Tr(O_s\tau_{\mathrm{tail}})$.
+\end{proposition}
+
+Crucially, if $O_s$ does not commute with $\tau$ (e.g., transverse spin correlators $X_i X_j$ under a longitudinal field), diagonal perturbations $R_{\mathrm{diag}}$ can only access the narrower interval $\Tr(\tilde O_s\Lambda_k) + T_k(\tau)[\min_{j\le k}\bra{v_j}O_s\ket{v_j},\, \max_{j\le k}\bra{v_j}O_s\ket{v_j}]$, whereas off-diagonal coherences in $\tilde R$ unlock the full extremal eigenvalue range $[\lambda_{\min}(\tilde O_s), \lambda_{\max}(\tilde O_s)]$ of the padding block. Conversely, for observables whose spectrum is monotonically ordered with that of $\tau$ (such as the Hamiltonian $H$ itself), the tail expectation lies strictly above $\lambda_{\max}(\tilde H)$, precluding exact unbiased recovery. For a single observable $H$, the unregularized problem ($\mu=0$) achieves the maximal possible bias reduction at a boundary state supported on the maximal-eigenvalue eigenspace of $\tilde H$. For $\mu>0$, the log-determinant barrier instead selects an interior solution approaching this boundary optimum as $\mu\to 0^+$. In the multi-observable penalized problem, the optimizer generally represents a weighted compromise between competing expectations. Exact simultaneous recovery, whenever the target expectation vector lies in the relative interior of the mixed-state joint numerical range, is instead obtained by the equality-constrained analytic-center (or Chebyshev-center) SDP described above. Moreover, whenever exact recovery is feasible (typically leaving positive-dimensional freedom when $M < k^2 - 1$), the observable-constrained subset $\mathcal O_k^{\mathrm{obs}}(\tau) := \{\sigma \in \OptSet : \Tr(O_s\sigma) = \Tr(O_s\tau),\ s=1,\dots,M\}$ forms a nonempty compact convex subset of $\OptSet$; replacing the simplex constraint on $\tilde R$ in~\eqref{eq:set_loss}--\eqref{eq:set_loss_decomp} with the spectrahedron slice $\{\tilde R \succeq 0 : \Tr\tilde R = T_k(\tau),\ \Tr(\tilde O_s \tilde R) = \Tr(O_s\tau_{\mathrm{tail}})\ \forall s\}$ (evaluated via a small $k \times k$ convex projection rather than closed-form eigenvalue sorting) yields a $C^1$-smooth set-distance objective to $\mathcal O_k^{\mathrm{obs}}(\tau)$ that simultaneously simplifies the circuit and enforces exact observable unbiasedness while retaining the \emph{a posteriori} certificate~\eqref{eq:set_cert}.
+
+\subsection{Numerical Demonstration of Set-Distance Compilation and Observable Recovery}
+\label{sec:num_demo}
+
+We numerically validate both algorithmic protocols of this section in Table~\ref{tab:alg_demo}:
+\begin{enumerate}
+    \item \textbf{Entanglement-Free Set-Distance Compilation:} To compile the $k=2$ target $\tau$ of Theorem~\ref{thm:entanglement_sep} ($T_2(\tau)=0.30$, $\sin\vartheta=0.2$, active qubits $1,2$ with qubit $3$ fixed in $\ket{0}$) with zero system--system entangling gates, we parameterize the $5$-parameter separable mixture ansatz $\theta = (\phi, \xi_0, \zeta_0, \xi_1, \zeta_1) \in \mathbb R^5$ as follows: starting from $\ket{000}_S\ket{0}_E$, an ancilla rotation $R_y(\phi)$ prepares $\cos(\phi/2)\ket{0}_E + \sin(\phi/2)\ket{1}_E$, followed by unconditional single-qubit rotations $R_y(\xi_0)\otimes R_y(\zeta_0)$ on system qubits $1,2$ and ancilla-controlled rotations $R_y(\xi_1 - \xi_0)\otimes R_y(\zeta_1 - \zeta_0)$ conditioned on $\ket{1}_E$. Tracing out the ancilla $E$ yields the separable state
+\[
+    \begin{aligned}
+    \sigma(\theta) = \cos^2\!\left(\frac{\phi}{2}\right)\ket{\psi_0}\bra{\psi_0} + \sin^2\!\left(\frac{\phi}{2}\right)\ket{\psi_1}\bra{\psi_1},
+    \\
+    \ket{\psi_e} = \bigl(R_y(\xi_e)\ket{0}\bigr)\otimes\bigl(R_y(\zeta_e)\ket{0}\bigr)\otimes\ket{0}
+    \\ (e\in\{0,1\}).
+    \end{aligned}
+\]
+Notice that the exact analytical optimum $\sigma_{\mathrm{prod}} = 0.7\ket{00}\bra{00} + 0.3\ket{1+}\bra{1+}$ of Theorem~\ref{thm:entanglement_sep} is attained explicitly within this parameterization at $\theta_* = (2\arccos\sqrt{0.7},\, 0,\, 0,\, \pi,\, \pi/2)$. (Crucially, while the variational ansatz uses an ancilla-controlled $CR_y$ gate during training to represent the mixture coherently as a single parameterized channel, once $\theta_*$ is found, deploying $\sigma(\theta_*)$ on hardware requires neither ancillas nor two-qubit gates: one simply samples the depth-$1$ product circuits $R_y(\xi_{*,e})\otimes R_y(\zeta_{*,e})$ on the active qubits with classical Bernoulli weights $\cos^2(\phi_*/2)$ and $\sin^2(\phi_*/2)$.) We compare direct Frobenius compilation $\mathcal L_{\mathrm{fix}}(\theta) = \normF{\sigma(\theta) - \sigma_{\mathrm{target}}}^2$ toward the fixed targets $\sigma_{\mathrm{target}} \in \{\sigma_2, \sigma_{\mathrm{center}}\}$ against the set-distance objective $\mathcal L_{\mathrm{set}}(\theta)$ defined in~\eqref{eq:set_loss}, whose inner simplex projection is solved exactly via eigenvalue sorting. All three runs in Table~\ref{tab:alg_demo} start from the deterministic asymmetric initialization $\theta_0 = (1.2, 0.1, 0.1, 2.5, 1.2)$ (avoiding the symmetry hyperplane $\xi_0=\xi_1, \zeta_0=\zeta_1$ where the two mixture branches collapse) and are optimized for $N_{\mathrm{iter}} = 500$ iterations using exact analytical gradients via Adam ($b_1 = 0.9$, $b_2 = 0.999$, $\varepsilon = 10^{-8}$) with a cosine-annealed learning rate $\eta_t = \frac{\eta_0}{2}(1 + \cos(\pi t/N_{\mathrm{iter}}))$ and $\eta_0 = 0.05$. At termination, the trace-distance gradient norm $\|\nabla_\theta \Delta(\sigma(\theta), \tau)\|_2$ is evaluated analytically via the Helstrom projector $P_+(\tau - \sigma(\theta))$ as $\partial_{\theta_j}\Delta = -\Tr\bigl(P_+(\tau - \sigma(\theta))\,\partial_{\theta_j}\sigma(\theta)\bigr)$. Structurally, $\inf_\theta \mathcal L_{\mathrm{fix}}(\theta) > 0$ holds unconditionally because every state $\sigma(\theta)$ is separable whereas $\sigma_2$ and $\sigma_{\mathrm{center}}$ are entangled by Theorem~\ref{thm:entanglement_sep}; in this representative benchmark run, the fixed-target trajectories stall at $\Delta = 0.308472$ and $0.303841$, whereas $\mathcal L_{\mathrm{set}}$ converges cleanly to the global floor $T_2 = 0.300000$ (with the certificate~\eqref{eq:set_cert} guaranteeing $\Delta - T_2 \le 1.12 \times 10^{-12}$ from $\mathcal L_{\mathrm{set}} = 1.25\times 10^{-24}$). Across $50$ uniformly random initializations $\theta_0 \sim \mathrm{Unif}[0, 2\pi)^5$ (fixed reproducible seed \texttt{42} via \texttt{np.random.default\_rng(42)} in our verification script\footnote{The verification script reproducing all numerical experiments, tables, and certificates in this work is available at \url{https://github.com/vladimir-naidenko/qgan}.}) under the same schedule, $\partial_\phi \sigma(\theta) = \frac{1}{2}\sin\phi(\ket{\psi_1}\bra{\psi_1} - \ket{\psi_0}\bra{\psi_0})$ vanishes on the rank-$1$ stationary planes $\phi \in \{0, \pi\}$, creating rank-deficient local traps when one mixture branch collapses; nonetheless, $\mathcal L_{\mathrm{set}}$ attains the global floor ($\Delta - T_2 < 10^{-6}$, median excess $9.9\times 10^{-9}$ across all $50$ starts and $< 10^{-15}$ among converged runs) in $52\%$ ($26/50$) of random starts (easily boosted via multi-start or a weight barrier on $\sin\phi$), whereas fixed targets $\sigma_2$ and $\sigma_{\mathrm{center}}$ succeed in $0\%$ ($0/50$) of runs.
+    \item \textbf{Multi-Observable SDP Recovery:} On the $3$-qubit Heisenberg Gibbs benchmark~\eqref{eq:heisenberg_H} ($\beta = 1.0$) at rank $k=3$ ($T_3(\tau) \approx 0.01226$, strictly non-degenerate $\lambda_3 > \lambda_4$), we target simultaneous recovery of the non-commuting transverse correlator $O_1 = X_1 X_2$ ($[O_1, \tau] \neq 0$, exact $\Tr(O_1\tau) = -0.64818$) and total longitudinal magnetization $O_2 = \sum_{i=1}^3 Z_i$ (exact $\Tr(O_2\tau) = -0.47347$). Because the diagonal entries of $\tilde O_1$ on $\ran(P_3)$ are $(-2/3, -2/3, 0)$, any diagonal minimizer satisfies $\Tr(O_1\sigma_{\mathrm{diag}}) \le -0.64979 < \Tr(O_1\tau)$ and cannot eliminate truncation bias (normalized tail value $+0.1314 > 0$). Exploiting the off-diagonal matrix element $|\bra{v_1}O_1\ket{v_3}| = 1/\sqrt{3}$ expands the upper eigenvalue of $\tilde O_1$ to $+1/3$: solving the $3\times 3$ analytic-center SDP of Proposition~\ref{prop:observable_sdp} reproduces \emph{both} $\Tr(O_1\tau)$ and $\Tr(O_2\tau)$ to numerical precision ($< 10^{-15}$ error) at exact trace distance $\Delta(\sigma_*, \tau) = T_3(\tau)$ while retaining a strictly positive interior margin $\lambda_{\min}(\tilde R_*) = 1.01\times 10^{-3} > 0$ (moreover, because $\tilde O_1$ and $\tilde O_2$ decouple on $\ran(P_3)$ into $1 \oplus 2$ blocks whose individual traces are fixed by $\Tr\tilde R$ and $\Tr(\tilde O_2\tilde R)$, this analytic center simultaneously attains the maximal Chebyshev noise radius).
+\end{enumerate}
+
+\begin{table*}[tbp]
+    \centering
+    \small
+    \setlength{\tabcolsep}{5pt}
+    \renewcommand{\arraystretch}{1.2}
+    \begin{tabular}{lcccc}
+        \toprule
+        \multicolumn{5}{l}{\textbf{(a) Separable compilation} (Theorem~\ref{thm:entanglement_sep}, $k=2$, $T_2 = 0.300000$, $0$ system--system CNOTs)} \\
+        \midrule
+        \textbf{Method / State} & \shortstack{\textbf{Trace Dist.}\\$\Delta(\sigma,\tau)$} & \shortstack{\textbf{Excess}\\$\Delta - T_2$} & \shortstack{\textbf{Objective}\\$\mathcal L$} & \shortstack{\textbf{Grad.\ Norm}\\$\|\nabla_\theta\Delta\|_2$} \\
+        \midrule
+        Fixed target $\sigma_2$ & $0.308472$ & $8.47 \times 10^{-3}$ & $8.44\times 10^{-3}$ & $4.90\times 10^{-2}$ \\
+        Fixed target $\sigma_{\mathrm{center}}$ & $0.303841$ & $3.84 \times 10^{-3}$ & $4.11\times 10^{-3}$ & $4.79\times 10^{-2}$ \\
+        \textbf{Set-distance $\mathcal L_{\mathrm{set}}$~\eqref{eq:set_loss}} & $\mathbf{0.300000}$ & $\mathbf{< 10^{-15}}$ & $\mathbf{1.25\times 10^{-24}}$ & $\mathbf{1.55\times 10^{-12}}$ \\
+        \bottomrule
+        \addlinespace[6pt]
+        \toprule
+        \multicolumn{5}{l}{\textbf{(b) Observable recovery} (Heisenberg~\eqref{eq:heisenberg_H}, $k=3$, $T_3 = 0.012257$;} \\
+        \multicolumn{5}{l}{\qquad exact: $\langle X_1 X_2\rangle = -0.64818$, $\langle Z_{\mathrm{tot}}\rangle = -0.47347$)} \\
+        \midrule
+        \textbf{Method / State} & \shortstack{\textbf{Trace Dist.}\\$\Delta(\sigma,\tau)$} & \shortstack{\textbf{Excess}\\$\Delta - T_3$} & $\mathbf{\langle X_1 X_2\rangle}$ & $\mathbf{\langle Z_{\mathrm{tot}}\rangle}$ \\
+        \midrule
+        Canonical truncation $\sigma_3$ & $0.012257$ & $0$ & $-0.65786$ & $-0.46922$ \\
+        Analytical center $\sigma_{\mathrm{center}}$ & $0.012257$ & $0$ & $-0.65524$ & $-0.46756$ \\
+        Best diagonal (equal-weight) & $0.012257$ & $0$ & $-0.65031$ & $-0.47418$ \\
+        \textbf{Analytic-center SDP $\sigma_*$} & $\mathbf{0.012257}$ & $\mathbf{0}$ & $\mathbf{-0.64818}$ & $\mathbf{-0.47347}$ \\
+        \bottomrule
+    \end{tabular}
+    \caption{Numerical demonstration of Section~\ref{sec:algorithmic} protocols. \emph{Panel (a):} Compiling the rank-2 target of Theorem~\ref{thm:entanglement_sep} using a zero-system-entanglement circuit (employing only single-qubit $R_y$ and ancilla--system controlled-$R_y$ gates); fixed-state objectives structurally fail to reach $T_2$, whereas the set-distance loss~\eqref{eq:set_loss} converges to $T_2$. \emph{Panel (b):} Simultaneous compensation of non-commuting $\langle X_1 X_2\rangle$ and $\langle Z_{\mathrm{tot}}\rangle$ on the 3-qubit Heisenberg Gibbs state~\eqref{eq:heisenberg_H} at $k = 3$; ``Best diagonal (equal-weight)'' denotes the optimal diagonal state in $\mathcal O_3(\tau)$ under equal observable weights ($w_1 = w_2 = 1$), which remains biased, while the $3 \times 3$ non-diagonal SDP recovers exact thermal expectations with zero trace-distance penalty.}
+    \label{tab:alg_demo}
+\end{table*}
+
+\section{Adversarial Training Dynamics and Grassmannian Depth Barriers}
+\label{sec:grassmannian}
+
+\subsection{Two-Timescale Stability Heuristic in Adversarial qGANs}
+
+Combining Theorem~\ref{thm:universal_disc} with standard minimax optimization theory highlights an expected dynamic mechanism in qGANs operating under rank bottlenecks ($K_{\mathrm{eff}} < \rank\tau$). Once $\sigma_\theta$ enters $\relint\OptSet$, the discriminator's best response locks onto $D_* = I - P_k$. However, if this optimal effect $D_* = I - P_k$ is held \emph{fixed}, the generator's zero-sum payoff reduces to
+\[
+    \begin{aligned}
+    u(\sigma_\theta, I - P_k) = \Tr\bigl((I - P_k)(\tau - \sigma_\theta)\bigr)\\ = T_k(\tau) - \Tr\bigl((I - P_k)\sigma_\theta\bigr).
+    \end{aligned}
+\]
+Because the generator \emph{minimizes} $u(\sigma_\theta, D)$ and the leakage $f(\theta) := \Tr\bigl((I - P_k)\sigma_\theta\bigr) \ge 0$ attains its global minimum $f(\theta_*) = 0$ everywhere on $\OptSet$, any nonzero leakage $\varepsilon_{\mathrm{leak}} = f(\theta) > 0$ strictly \emph{decreases} $u(\sigma_\theta, I - P_k)$ below $T_k(\tau)$. While Fermat's theorem implies that the first-order gradient vanishes identically \emph{on} the exact manifold $\OptSet$ itself ($\nabla_\theta u(\sigma_\theta, I - P_k)|_{\sigma_\theta \in \OptSet} = -\nabla_\theta f(\theta)|_{f(\theta)=0} = 0$), $\OptSet$ forms a degenerate maximum ridge with negative semidefinite Hessian $\nabla_\theta^2 u(\sigma_{\theta_*}, I - P_k) = -\nabla_\theta^2 f(\theta_*) \preceq 0$ along transverse Grassmannian directions. Consequently, at a frozen discriminator $D_* = I - P_k$, in any punctured neighborhood with arbitrarily small nonzero leakage $\varepsilon_{\mathrm{leak}} > 0$ (arising when approaching $\OptSet$ or from finite-shot fluctuations), a gradient descent step for the generator experiences a second-order saddle instability and a repulsive first-order gradient (scaling as $\Theta(\sqrt{\varepsilon_{\mathrm{leak}}})$ along non-degenerate transverse directions) pushing $\sigma_\theta$ \emph{out} of $\ran(P_k)$ and into the orthogonal complement $\ran(I - P_k)$.
+
+This repulsion provides a plausible heuristic explanation for limit cycling under synchronous $1:1$ alternating gradient descent-ascent whenever $r = T_k(\tau) > r_{\mathrm{cvx}}$: at fixed $D = I - P_k$, the generator is pushed away from $\OptSet$, prompting the discriminator to rotate away from $I - P_k$. Because Danskin's theorem~\cite{Danskin1967} guarantees directional differentiability of the envelope $\max_D u(\sigma_\theta, D) = \Delta(\sigma_\theta, \tau)$ rather than minimax convergence, two-timescale minimax theory~\cite{Lin2020} suggests using $n_D \gg 1$ discriminator updates per small generator step ($\alpha_G \ll (T_k(\tau)/k)/\normop{\partial_\theta \sigma_\theta}$)---or parameter-mixture ensembles in $\conv(\mathcal S)$ to close the gap $r - r_{\mathrm{cvx}}$---to stabilize trajectories near $\OptSet$.
+
+\subsection{Grassmannian Codimension and Subspace-Alignment Scaling}
+
+Theorem~4.1 of~\cite{Naidenko2026} (Eq.~\eqref{eq:opt_family}) dictates that attaining the optimal floor $T_k(\tau)$ forces the support $\supp(\sigma_\theta)$ to align with the $k$-dimensional subspace $\ran(P_k)$ (a point on the Grassmannian $\Gr(k, d)$). Because $\relint\OptSet$ fills out the entire $(k^2-1)$-dimensional interior over $\ran(P_k)$ rather than a thin diagonal simplex, the codimension of the global minimizer interior drops drastically.
+
+\begin{theorem}[Grassmannian Parameter Barrier and Minimal Circuit Depth]
+\label{thm:grassmannian}
+Let $\mathcal M_k^{\mathbb F}$ denote the manifold of rank-$k$ density matrices in $\mathbb F^{d\times d}$ ($\mathbb F \in \{\mathbb R, \mathbb C\}$), and let $\relint\mathcal O_k^{\mathbb F}(\tau) \subset \mathcal M_k^{\mathbb F}$ be the relative interior of the rank-$k$ minimizer set for a generic target $\tau$ with $\lambda_k(\tau) > \lambda_{k+1}(\tau) > 0$ (while for $k \ge 2$ its relative boundary $\partial\mathcal O_k^{\mathbb F}(\tau) \subset \mathcal M_k^{\mathbb F}$, where $\det R = 0$ on $\ran(P_k)$, is stratified with top stratum of codimension $\dim_{\mathbb R}\Gr_{\mathbb F}(k,d) + 1$ inside $\mathcal M_k^{\mathbb F}$, with $\partial\mathcal O_1^{\mathbb F}(\tau) = \emptyset$). Then for every $1 \le k < d$:
+\begin{equation}
+    \label{eq:codim_grassmann}
+    \begin{aligned}
+    \codim_{\mathbb R}\bigl(\relint\mathcal O_k^{\mathbb F}(\tau) \subset \mathcal M_k^{\mathbb F}\bigr) = \dim_{\mathbb R}\Gr_{\mathbb F}(k, d)\\ =
+    \begin{cases}
+        k(d - k), & \mathbb F = \mathbb R,\\
+        2k(d - k), & \mathbb F = \mathbb C.
+    \end{cases}
+    \end{aligned}
+\end{equation}
+Consequently, for a finite-dimensional $C^\infty$-smooth (or real-analytic) parameterized circuit $\theta \in \Theta \subseteq \mathbb R^P$ with effective physical parameter dimension $P_{\mathrm{phys}} := \max_{\theta \in \Theta_k} \rank(d\sigma_\theta)$ (the maximal Jacobian rank of $\theta \mapsto \sigma_\theta$ on the open rank-$k$ stratum $\Theta_k = \{\theta \in \Theta : \rank\sigma_\theta = k\}$, bounded above by the non-gauge parameter count $P_{\mathrm{ng}} \le P$) preparing states of rank at most $k \le K_{\mathrm{eff}}$ ($1 \le k < d$), a topological necessary condition to attain the \emph{exact} spectral bound $T_k(\tau)$ (i.e., to intersect $\mathcal O_k^{\mathbb F}(\tau) = \relint\mathcal O_k^{\mathbb F}(\tau) \cup \partial\mathcal O_k^{\mathbb F}(\tau)$) for a generic (measure-one) target in $\mathsf S_{\mathbb F}(\mathcal H)$ is
+\begin{equation}
+    \label{eq:param_bound}
+    P_{\mathrm{phys}} \ge \dim_{\mathbb R}\Gr_{\mathbb F}(k, d).
+\end{equation}
+In particular, for a real $R_y$-CNOT hardware-efficient ansatz on $n = m + a$ qubits with $L$ entangling layers (having at most $P_{\mathrm{ng}} := Ln + m$ non-gauge parameters after discarding the $a$ redundant final ancilla rotations~\cite{Naidenko2026}, so that $P_{\mathrm{phys}} \le P_{\mathrm{ng}}$) saturating rank $k = 2^a$ ($0 \le a < m$), a necessary baseline depth condition to attain the exact limit $T_k(\tau)$ for a typical real-symmetric target $\tau$ is
+\begin{equation}
+    \label{eq:L_min}
+    L_{\min}(m, a) = \left\lceil \frac{2^a(2^m - 2^a) - m}{m + a} \right\rceil.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+The manifold of real symmetric rank-$k$ density matrices has dimension $\dim_{\mathbb R}\mathcal M_k^{\mathbb R} = dk - \frac{k(k-1)}{2} - 1$ (comprising $k(d-k)$ subspace directions plus $\frac{k(k+1)}{2}-1$ internal density parameters). Over $\mathbb C$, $\dim_{\mathbb R}\mathcal M_k^{\mathbb C} = 2dk - k^2 - 1$. By~\eqref{eq:affine_iso}, for $T_k(\tau) > 0$ and $\lambda_k > 0$, $\relint\mathcal O_k^{\mathbb F}(\tau)$ is an open subset of the internal fiber $\mathsf S_{\mathbb F}(\ran P_k)$ of dimension $\frac{k(k+1)}{2}-1$ ($\mathbb R$) or $k^2-1$ ($\mathbb C$), and every element in $\mathcal O_k^{\mathbb F}(\tau)$ (including the relative boundary $\partial\mathcal O_k^{\mathbb F}(\tau)$ for $k \ge 2$, whose top stratum $\dim\ker R = 1$ has codimension $1$ inside $\mathsf S_{\mathbb F}(\ran P_k)$) satisfies $\sigma \succeq \lambda_k P_k \succ 0$ on $\ran(P_k)$ and thus has exact rank $k$ with $\supp(\sigma) = \ran(P_k)$. Subtracting the fiber dimension from $\dim_{\mathbb R}\mathcal M_k^{\mathbb F}$ leaves precisely $k(d-k)$ and $2k(d-k)$ respectively, matching $\dim_{\mathbb R}\Gr_{\mathbb F}(k, d)$. (Had minimizers been restricted to diagonal states, the codimension would remain larger by $\frac{k(k-1)}{2}$ over $\mathbb R$ and $k(k-1)$ over $\mathbb C$.)
+
+On the open parameter stratum $\Theta_k = \{\theta \in \Theta : \rank(\sigma_\theta) = k\}$, the smooth support map $\theta \mapsto \supp(\sigma_\theta) \in \Gr_{\mathbb F}(k, d)$ sends all of $\mathcal O_k^{\mathbb F}(\tau)$ onto $\ran(P_k)$ and factors through $\theta \mapsto \sigma_\theta$, so its differential has rank at most $P_{\mathrm{phys}}$ everywhere on $\Theta_k$; whenever $P_{\mathrm{phys}} < \dim_{\mathbb R}\Gr_{\mathbb F}(k, d)$, every $\theta \in \Theta_k$ is critical, and because $\Theta_k \subseteq \mathbb R^P$ is finite-dimensional while $\theta \mapsto \supp(\sigma_\theta)$ is $C^\infty$-smooth, Sard's differentiability threshold $r > \max(0, P - \dim_{\mathbb R}\Gr_{\mathbb F}(k, d))$ is satisfied automatically even when $P \gg P_{\mathrm{phys}}$. Sard's theorem~\cite{Hirsch1976} therefore ensures that its image has measure zero in $\Gr_{\mathbb F}(k, d)$ (while any rank-deficient locus $\rank(\sigma_\theta) = k' < k$ cannot attain $T_k(\tau)$ when $\lambda_k(\tau) > 0$, as $\Delta(\sigma_\theta, \tau) \ge T_{k'}(\tau) > T_k(\tau)$). On the open dense subset $\{\tau \in \mathsf S_{\mathbb F}(\mathcal H) : \lambda_k(\tau) > \lambda_{k+1}(\tau) > 0\}$, the spectral-projector map $\tau \mapsto \ran(P_k(\tau)) \in \Gr_{\mathbb F}(k, d)$ is a smooth submersion (by $\mathrm{O}(d)$- or $\mathrm{U}(d)$-equivariance and transitivity of the group action on $\Gr_{\mathbb F}(k, d)$), so the preimage of a measure-zero subset of $\Gr_{\mathbb F}(k, d)$ has Lebesgue measure zero in $\mathsf S_{\mathbb F}(\mathcal H)$. For the $(L+1)$-layer $R_y$-CNOT ansatz with $(L+1)n$ gate angles, invariance of the partial trace under single-qubit ancilla rotations immediately preceding $\Tr_E$ renders those $a$ final rotations strictly redundant~\cite{Naidenko2026} (whereas earlier rotations preceding entangling gates are not gauge-invariant), giving $P_{\mathrm{ng}} = Ln + m \ge P_{\mathrm{phys}}$. Requiring $Ln + m \ge P_{\mathrm{phys}} \ge 2^a(2^m - 2^a)$ immediately yields~\eqref{eq:L_min}.
+\end{proof}
+
+\paragraph{Empirical Context and Subspace-Alignment Scaling ($a < m$ vs.\ $a = m$).}
+Equation~\eqref{eq:L_min} clarifies both shallow-depth behavior and macroscopic subspace scaling, with an important caveat regarding exact vs.\ $\epsilon$-approximate reachability:
+\begin{itemize}
+    \item \textbf{Exact Generic Deficit vs.\ Approximate Reachability:} For $m=3$ ($d=8$) and $a = 1$ ($k = 2$),~\eqref{eq:L_min} gives $L_{\min}(3, 1) = \lceil (2(8-2)-3)/4 \rceil = \lceil 9/4 \rceil = 3$. At $L=2$, the non-gauge parameter count is $P_{\mathrm{ng}} = 11$ (forcing $P_{\mathrm{phys}} \le 11 < 12$), so the circuit falls short of the generic Grassmannian codimension for \emph{exact} attainment of $T_2$, consistent with the observation that even the best seed stalled at $0.2068 \gg T_2 \approx 0.0253$, whereas at $L=3$ the non-gauge budget rises to $P_{\mathrm{ng}} = 15 \ge 12$ (compatible with $P_{\mathrm{phys}} \ge 12$, up to the ambient manifold bound $P_{\mathrm{phys}} \le \dim_{\mathbb R}\mathcal M_2^{\mathbb R} = 14$) and optimization immediately reached $T_2$~\cite{Naidenko2026}. Note, however, that Sard's theorem is a measure-zero statement for exact subspace alignment on generic targets: for structured targets (such as the symmetric Heisenberg Hamiltonian~\eqref{eq:heisenberg_H}) or for $\epsilon$-approximate sublevel neighborhoods $\{\Delta \le \epsilon\}$ (which have positive measure), reachability is governed quantitatively by ansatz topology and optimization trapping rather than parameter counting alone. For $a = 2$ ($k = 4$), $L_{\min}(3, 2) = 3$ is already satisfied at $L=3$ ($P_{\mathrm{ng}} = 18 \ge 16$) and $L=4$ ($P_{\mathrm{ng}} = 23 \ge 16$, within $\dim_{\mathbb R}\mathcal M_4^{\mathbb R} = 25$), confirming that the residual gap $0.0148 > T_4 \approx 0.0075$ at $L=4$ reflects topology constraints and finite training budget.
+    \item \textbf{Subspace Codimension Vanishing at $a = m$:} For generic unstructured targets ($m \gg 1$) and $a < m$, the Grassmannian dimension $2^a(2^m - 2^a)$ grows exponentially, peaking at $a = m - 1$ (e.g., for $m=50, a=49$, $L_{\min}(50, 49) \approx 3.2 \times 10^{27}$ layers). At $a = m$ ($k = d$), the \emph{subspace-alignment} codimension drops to $d - k = 0$ because $\ran(P_d) = \mathcal H$. Note, however, that the internal state fiber dimension $\dim\mathsf S(\mathcal H)$ simultaneously grows to $d^2 - 1$ ($\mathbb C$) or $\frac{d(d+1)}{2} - 1$ ($\mathbb R$), so synthesizing an arbitrary unstructured full-rank target still requires exponential parameters overall. Register-doubling schemes ($a = m$) such as Thermofield Double ansatzes~\cite{Wu2019} achieve polynomial depth only by exploiting local or area-law Hamiltonian structure rather than from $d - k = 0$ alone.
+\end{itemize}
+
+\section{Conclusion}
+
+We have demonstrated that the complete non-diagonal characterization of low-rank trace-distance minimizers $\mathcal O_k(\tau)$~\cite{Naidenko2026} fundamentally reshapes variational optimization, compilation, and adversarial equilibria in quantum generative modeling. Rather than forcing circuits to align rigidly with an isolated diagonal basis, the $(k^2-1)$-dimensional convex geometry permits entanglement-free compilation (subject to the range and necessary Frobenius PPT obstructions on $P_k\tau P_k$ and $T_k(\tau)$) via a $C^1$-smooth set-distance loss paired with an \emph{a posteriori} trace-distance certificate, provides an intra-subspace noise buffer of radius $T_k(\tau)/k$ around the Johnston--Li analytical center, allows zero-cost compensation of non-commuting observables (alongside exact Chebyshev margin maximization) via a genuine $k \times k$ convex SDP, identifies the universal Helstrom discriminator $D_* = I - P_k$ optimal on $\OptSet$ with a two-step optimality certificate, and explains generic exact subspace-alignment bottlenecks through the Grassmannian codimension bound $k(d-k)$.
+
+\section*{Acknowledgements}
+This work was supported by the Institute of Mathematics of the National Academy of Sciences of Belarus within the framework of the State Research Program ``Convergence-2030''.
+
+\section*{Author Contributions}
+Vladimir Naidenko carried out all aspects of the theoretical research, experimental design, and manuscript preparation. Gemini, a large language model developed by Google, was used to assist with reformatting the manuscript into the \texttt{quantumarticle} document class, verifying bibliographic metadata, developing the companion Python code, and drafting this disclosure statement. The author reviewed all AI-assisted outputs and takes full responsibility for the integrity and content of the manuscript.
+
+\begin{thebibliography}{99}
+\setlength{\itemsep}{-1.2pt}
+\setlength{\parskip}{0pt}
+\setlength{\parsep}{0pt}
+
+\bibitem{Naidenko2026} V.~G.~Naidenko. \newblock Expressibility limits and approximate equilibrium bounds in quantum generative adversarial networks. \newblock \emph{ResearchGate preprint}, 2026. \href{https://doi.org/10.13140/RG.2.2.24299.50726/1}{doi:10.13140/RG.2.2.24299.50726/1}.
+\bibitem{Lloyd2018} S.~Lloyd and C.~Weedbrook. \newblock Quantum generative adversarial learning. \newblock \emph{Physical Review Letters}, 121:040502, 2018. \href{https://doi.org/10.1103/PhysRevLett.121.040502}{doi:10.1103/PhysRevLett.121.040502}.
+\bibitem{DallaireDemers2018} P.-L.~Dallaire-Demers and N.~Killoran. \newblock Quantum generative adversarial networks. \newblock \emph{Physical Review A}, 98:012324, 2018. \href{https://doi.org/10.1103/PhysRevA.98.012324}{doi:10.1103/PhysRevA.98.012324}.
+\bibitem{Ezzell2022} N.~Ezzell, Z.~Holmes, and P.~J.~Coles. \newblock The quantum low-rank approximation problem. \newblock \emph{arXiv preprint}, 2022. \href{https://arxiv.org/abs/2203.00811}{arXiv:2203.00811}.
+\bibitem{Ezzell2023} N.~Ezzell, E.~M.~Ball, A.~U.~Siddiqui, M.~M.~Wilde, A.~T.~Sornborger, P.~J.~Coles, and Z.~Holmes. \newblock Quantum mixed state compiling. \newblock \emph{Quantum Science and Technology}, 8:035001, 2023. \href{https://doi.org/10.1088/2058-9565/acc4e3}{doi:10.1088/2058-9565/acc4e3}.
+\bibitem{Johnston2026} N.~Johnston and C.-K.~Li. \newblock Approximating quantum states by states of low rank. \newblock \emph{Linear Algebra and its Applications}, 2026. \href{https://doi.org/10.1016/j.laa.2026.01.024}{doi:10.1016/j.laa.2026.01.024} [\href{https://arxiv.org/abs/2510.08463}{arXiv:2510.08463}].
+\bibitem{Frkatovic2026} J.~Frkatovic, A.~Malemath, I.~Kankeu, Y.~Werner, M.~Tsch\"ope, V.~F.~Rey, S.~Suh, P.~Lukowicz, N.~Palaiodimopoulos, and M.~Kiefer-Emmanouilidis. \newblock On the generalization limits of quantum generative adversarial networks with pure state generators. \newblock \emph{Scientific Reports}, 16:17845, 2026. \href{https://doi.org/10.1038/s41598-026-54900-7}{doi:10.1038/s41598-026-54900-7}.
+\bibitem{Helstrom1976} C.~W.~Helstrom. \newblock \emph{Quantum Detection and Estimation Theory}. \newblock Mathematics in Science and Engineering, volume~123. Academic Press, New York, 1976.
+\bibitem{Lloyd2014} S.~Lloyd, M.~Mohseni, and P.~Rebentrost. \newblock Quantum principal component analysis. \newblock \emph{Nature Physics}, 10(9):631--633, 2014. \href{https://doi.org/10.1038/nphys3029}{doi:10.1038/nphys3029}.
+\bibitem{LaRose2019} R.~LaRose, A.~Tikku, \'E.~O'Neel-Judy, L.~Cincio, and P.~J.~Coles. \newblock Variational quantum state diagonalization. \newblock \emph{npj Quantum Information}, 5:57, 2019. \href{https://doi.org/10.1038/s41534-019-0167-6}{doi:10.1038/s41534-019-0167-6}.
+\bibitem{Nakanishi2019} K.~M.~Nakanishi, K.~Mitarai, and K.~Fujii. \newblock Subspace-search variational quantum eigensolver for excited states. \newblock \emph{Physical Review Research}, 1:033062, 2019. \href{https://doi.org/10.1103/PhysRevResearch.1.033062}{doi:10.1103/PhysRevResearch.1.033062}.
+\bibitem{Peres1996} A.~Peres. \newblock Separability criterion for density matrices. \newblock \emph{Physical Review Letters}, 77:1413--1415, 1996. \href{https://doi.org/10.1103/PhysRevLett.77.1413}{doi:10.1103/PhysRevLett.77.1413}.
+\bibitem{Horodecki1996} M.~Horodecki, P.~Horodecki, and R.~Horodecki. \newblock Separability of mixed states: necessary and sufficient conditions. \newblock \emph{Physics Letters A}, 223:1--8, 1996. \href{https://doi.org/10.1016/S0375-9601(96)00706-2}{doi:10.1016/S0375-9601(96)00706-2}.
+\bibitem{Parthasarathy2004} K.~R.~Parthasarathy. \newblock On the maximal dimension of a completely entangled subspace for finite level quantum systems. \newblock \emph{Proceedings of the Indian Academy of Sciences (Mathematical Sciences)}, 114(4):365--374, 2004. \href{https://doi.org/10.1007/BF02829441}{doi:10.1007/BF02829441} [\href{https://arxiv.org/abs/quant-ph/0405077}{arXiv:quant-ph/0405077}].
+\bibitem{Huang2020} H.-Y.~Huang, R.~Kueng, and J.~Preskill. \newblock Predicting many properties of a quantum system from very few measurements. \newblock \emph{Nature Physics}, 16(10):1050--1057, 2020. \href{https://doi.org/10.1038/s41567-020-0932-7}{doi:10.1038/s41567-020-0932-7}.
+\bibitem{Rockafellar1970} R.~T.~Rockafellar. \newblock \emph{Convex Analysis}. \newblock Princeton University Press, Princeton, NJ, 1970.
+\bibitem{Danskin1967} J.~M.~Danskin. \newblock \emph{The Theory of Max-Min and Its Application to Weapons Allocation Problems}. \newblock Springer, New York, 1967.
+\bibitem{Lin2020} T.~Lin, C.~Jin, and M.~I.~Jordan. \newblock On gradient descent ascent for nonconvex-concave minimax problems. \newblock In \emph{Proceedings of the 37th International Conference on Machine Learning (ICML)}, pages 6083--6093. PMLR, 2020. \href{https://arxiv.org/abs/1906.00331}{arXiv:1906.00331}.
+\bibitem{Hirsch1976} M.~W.~Hirsch. \newblock \emph{Differential Topology}. \newblock Graduate Texts in Mathematics, volume~33. Springer, New York, 1976.
+\bibitem{Wu2019} J.~Wu and T.~H.~Hsieh. \newblock Variational thermal quantum simulation via thermofield double states. \newblock \emph{Physical Review Letters}, 123:220502, 2019. \href{https://doi.org/10.1103/PhysRevLett.123.220502}{doi:10.1103/PhysRevLett.123.220502}.
+
+\end{thebibliography}
+
+\end{document}
