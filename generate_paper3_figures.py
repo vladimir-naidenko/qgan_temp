@@ -153,7 +153,8 @@ def direct_trace_subgradient(sigma, tau_target):
         return np.zeros_like(sigma)
     U_pos = U[:, pos]
     P_plus = U_pos @ U_pos.conj().T
-    return -0.5 * (P_plus + P_plus.conj().T)
+    P_plus = 0.5 * (P_plus + P_plus.conj().T)  # enforce exact Hermiticity
+    return -P_plus  # valid subgradient of Delta(sigma, tau); equals -0.5*sign(tau - sigma) on T_sigma M_k
 
 
 def project_effect(D_mat):
@@ -1098,7 +1099,7 @@ print("[OK] Saved 2-RDM certificate archive: 'lih_2rdm_certificate.npz'")
 print(f"    -> LiH STO-3G (m={m_chem}, N_elec={N_elec}, R=1.595 A) solved in {t_sdp:.2f} s:")
 print(f"       E_HF      = {E_HF:.6f} Ha")
 print(f"       E_1(FCI)  = {E1_FCI:.6f} Ha")
-print(f"       E_1(2RDM) = {E1_2RDM:.6f} Ha  (upper bound E_FCI - E_dual = {(E1_FCI - E1_2RDM)*1e3:.3f} mHa)")
+print(f"       E_dual    = {E1_2RDM:.6f} Ha  (cert. LB; upper bound E_FCI - E_dual = {(E1_FCI - E1_2RDM)*1e3:.3f} mHa)")
 print("\n" + "=" * 72)
 print(f"{'Ancillas (a)':<14} {'Rank (K)':<10} {'2-RDM Certified Bound':<24} {'Exact FCI Floor':<18}")
 print("-" * 72)
@@ -1148,12 +1149,10 @@ for s in range(N_SEEDS_A):
     ax1.semilogy(steps_a_arr, L_set_histories[s], color="#1f77b4", alpha=0.15, lw=0.9)
 t0_pl = int(np.argmax(mean_L_set < (delta_0 ** 2)))
 t_ref = np.arange(t0_pl, 60)
-
-t_ref = np.arange(t0_pl, 60)
 pl_bound = mean_L_set[t0_pl] * np.exp(-2.0 * mu_PL_emp * LR_A * (t_ref - t0_pl))
 ax1.semilogy(
     t_ref, pl_bound, color="black", linestyle=":", lw=1.7,
-    label=rf"PL bound ($\mu_{{\mathrm{{PL}}}} \approx {mu_PL_emp:.2f}$)"
+    label=rf"Continuous PL ref. ($\mu_{{\mathrm{{PL}}}}^{{\mathrm{{emp}}}} \approx {mu_PL_emp:.2f}$)"
 )
 
 ax1.set_xlabel("Iteration step $t$", fontsize=10.5, fontweight="bold")

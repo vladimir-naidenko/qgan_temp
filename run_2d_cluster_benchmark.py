@@ -244,6 +244,9 @@ T_K_plaq = np.maximum(0.0, 1.0 - K_list * lam1_plaq_b)
 T_K_bond = np.maximum(0.0, 1.0 - K_list * lam1_bond_b)
 
 assert np.all(T_K_plaq <= T_K_exact + 1e-12), "Plaquette tail bound exceeded exact!"
+for i, j, _ in all_bonds:
+    bond_cov[(i, j)] = sum(1 for pl in plaquettes if (i in pl and j in pl))
+assert all(v >= 1 for v in bond_cov.values()), "Uncovered bond in plaquette cover!"
 
 print(f"\n[*] 2x3 Frustrated J1-J2 Heisenberg Cluster (m={m}, d={d}, J1={J1}, J2={J2}, hz={hz}):")
 print(f"    E1(Exact ED)            = {E1_exact:.6f}")

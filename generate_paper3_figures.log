@@ -11,10 +11,10 @@
     -> Final Stage 2 Delta = 0.025308 (T_2 = 0.025308), ||sigma - sigma_center||_F = 5.55e-16
 [*] Computing Panel (c): First-principles LiH (STO-3G, m=8, N_elec=4) 2-RDM SDP...
 [OK] Saved 2-RDM certificate archive: 'lih_2rdm_certificate.npz'
-    -> LiH STO-3G (m=8, N_elec=4, R=1.595 A) solved in 25.40 s:
+    -> LiH STO-3G (m=8, N_elec=4, R=1.595 A) solved in 25.52 s:
        E_HF      = -7.862024 Ha
        E_1(FCI)  = -7.881242 Ha
-       E_1(2RDM) = -7.881294 Ha  (upper bound E_FCI - E_dual = 0.053 mHa)
+       E_dual    = -7.881294 Ha  (cert. LB; upper bound E_FCI - E_dual = 0.053 mHa)
 
 ========================================================================
 Ancillas (a)   Rank (K)   2-RDM Certified Bound    Exact FCI Floor   
