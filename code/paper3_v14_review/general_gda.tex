@@ -1,0 +1,237 @@
+% Optional extension for paper3_v14.tex.
+
+\section{Transverse Blocks Without an Alignment Assumption}
+\label{app:unaligned_gda}
+
+Let $P=P_k$, $T=T_k(\tau)>0$,
+$\tau\succ0$, and $\lambda_k>\lambda_{k+1}$.
+
+Take any $\sigma_*\in\relint\OptSet$ and write
+$$
+S=\sigma_*|_{\ran P}=\tau_P+R,
+$$
+where
+$$
+\tau_P=(P\tau P)|_{\ran P},\qquad R\succ0.
+$$
+
+No commutativity of $R$ and $\tau_P$ is assumed.
+
+The pair $(\sigma_*,D_*)$, where $D_*=I-P$,
+is a fixed point of projected dynamics, not a local
+Nash equilibrium for a generator admitting transverse
+rotations.
+
+\begin{proposition}[Transverse expansion at general interior fixed points]
+\label{prop:unaligned_gda_audit}
+
+Use the unsmoothed projected discriminator step and
+one of the three generator metrics of
+Proposition~\ref{prop:gda_instability} and
+Remark~\ref{rem:riem_gda}.
+
+Fix one tail eigenvector $v_j$ of $\tau$ with
+eigenvalue $\lambda_j$.
+
+On the leading block define
+$$
+A_j=R+\lambda_jI_k,\qquad
+M_j=(I_k+\alpha_D A_j)^{-1}.
+$$
+
+Set
+$$
+G=
+\begin{cases}
+S,&\text{unitary updates},\\
+S^{-1},&\text{state-space updates},\\
+2I_k,&\text{unit-sphere factor updates}.
+\end{cases}
+$$
+
+Define
+$$
+B_{\mathrm{alt}}=G,\qquad
+B_{\mathrm{sim}}=G(I_k+\alpha_DS).
+$$
+
+For either ordering $o$, the linearization has an
+invariant transverse block of real dimension $4k$,
+with real determinant
+$$
+\det_{\mathbb R}J_o^{(j)}
+=
+\left(
+\frac{\det(I_k+\alpha_GB_o)}
+{\det(I_k+\alpha_DA_j)}
+\right)^2.
+$$
+
+A sufficient condition for strict linear instability is
+$$
+\frac{\alpha_G}{\alpha_D}>
+\lambda_{\max}
+\left(B_o^{-1/2}A_jB_o^{-1/2}\right)
+$$
+for at least one tail eigenvector.
+
+In particular, all equal positive step sizes imply
+strict linear instability, even for noncommuting
+$R$ and $\tau_P$.
+
+This condition is sufficient, not necessary:
+instability in only a subset of modes need not be
+detected by a volume test on a larger block.
+\end{proposition}
+
+\begin{proof}
+The pre-projection operator
+$$
+X_*=D_*+\alpha_D(\tau-\sigma_*)
+$$
+is strictly below zero on the leading subspace and
+strictly above one on its complement.
+
+Hence the projection is smooth near $X_*$ and locally
+produces orthogonal projectors of rank $d-k$.
+We may work on the local manifold of feasible
+projector effects.
+
+The generator is stationary for fixed $D_*$ because
+leakage is nonnegative and vanishes at $\sigma_*$.
+
+For $x,z\in\mathbb C^k$, embed the following matrices
+in the leading and $j$th tail subspaces, extending
+them by zero on all other tail directions:
+$$
+K(x)=\frac1{\sqrt2}
+\begin{pmatrix}
+0&-x\\
+x^\dagger&0
+\end{pmatrix},
+$$
+$$
+E(z)=\frac1{\sqrt2}
+\begin{pmatrix}
+0&z\\
+z^\dagger&0
+\end{pmatrix}.
+$$
+
+Use the feasible curves
+$$
+e^{K(x)}\sigma_*e^{-K(x)}
+$$
+and
+$$
+e^{-K(z)}D_*e^{K(z)}.
+$$
+
+Their first variations are $E(Sx)$ and $E(z)$,
+respectively.
+
+Moreover,
+$$
+\normF{K(x)}=\|x\|_2,
+$$
+$$
+\langle E(z),E(w)\rangle_{\mathrm F}
+=\operatorname{Re}(z^\dagger w).
+$$
+
+Diagonalizing $R$ only for differentiating the
+clipping map shows that the derivative on $E(w)$
+is $E(M_jw)$, by the divided differences between
+$-\alpha_DR$ and $1+\alpha_D\lambda_j$.
+
+Hence the discriminator coordinate satisfies,
+to first order,
+$$
+z^+=M_j(z-\alpha_DSx).
+$$
+
+For the generator, leakage equals $x^\dagger Sx/2$
+to second order.
+
+The effect perturbation contributes the bilinear term
+$$
+\operatorname{Re}(z_{\mathrm{act}}^\dagger Sx)
+$$
+to $\Tr(D_{\mathrm{act}}\sigma)$.
+
+The generator takes its partial gradient holding
+the selected discriminator fixed.
+
+The coordinate metric is $I_k$ for the unitary update
+and $S^2$ for the embedded state-space update,
+since the state variation is $E(Sx)$.
+
+For a unit-norm factor with leading rows $S^{1/2}$,
+the corresponding variation has only the $j$th row
+nonzero, namely $x^\dagger S^{1/2}/\sqrt2$.
+
+Its coordinate metric is $S/2$ in the real inner
+product convention.
+
+Thus in all three cases the first-order generator
+update is
+$$
+x^+=x+\alpha_GG(x+z_{\mathrm{act}}).
+$$
+
+The metrics are block orthogonal between distinct
+tail rows and leading variations.
+The leakage quadratic form is a sum of the individual
+tail-row forms, with no leading-block terms, and
+the mixed payoff pairs only matching rows.
+
+This proves invariance of the indicated block of the
+linearization.
+Retraction does not alter these first-order updates.
+
+For alternating updates, $z_{\mathrm{act}}=z^+$,
+so the Jacobian is a product of block triangular
+matrices with complex determinant
+$$
+\det M_j\det(I_k+\alpha_GG).
+$$
+
+For simultaneous updates, $z_{\mathrm{act}}=z$,
+and the complex Jacobian is
+$$
+\begin{pmatrix}
+I_k+\alpha_GG&\alpha_GG\\
+-\alpha_DM_jS&M_j
+\end{pmatrix}.
+$$
+
+Taking the Schur complement of $M_j$ gives
+the complex determinant
+$$
+\det M_j
+\det(I_k+\alpha_GG+\alpha_D\alpha_GGS).
+$$
+
+The real determinant of a complex-linear map is
+the squared modulus of its complex determinant.
+
+Finally, $G$ commutes with $S$,
+$0\prec S\preceq I_k$, and for each ordering,
+$$
+B_o\succeq G\succeq S\succ A_j,
+$$
+because
+$$
+S-A_j=\tau_P-\lambda_jI_k\succ0.
+$$
+
+The proposed step-ratio condition gives
+$\alpha_GB_o\succ\alpha_DA_j$.
+
+Determinant monotonicity on positive definite
+matrices proves volume expansion and hence spectral
+radius greater than one.
+
+The displayed ordering shows that the sufficient
+ratio is strictly below one.
+\end{proof}

@@ -1,0 +1,606 @@
+% Optional mathematical additions to paper3_v14.tex.
+% Uses the original manuscript's preamble.
+% Not a standalone document.
+
+\section{Additional Results on Smoothed and Retracted Dynamics}
+\label{app:additional_dynamics}
+
+Throughout this section, let $1\le k<d$,
+$\lambda_k(\tau)>\lambda_{k+1}(\tau)$, and
+$T:=T_k(\tau)>0$. Put $P=P_k$,
+$a=\lambda_k(\tau)$, and
+$C_*=P\tau P+(T/k)P$.
+All state-space gradients use the embedded Frobenius metric.
+
+\subsection{Smoothing Preserves Trace-Distance Optimality}
+
+\begin{proposition}[Global minimizers of the smoothed envelope]
+\label{prop:exact_smoothed_audit}
+For $\eta=\eta_D>0$, define
+$$
+h_\eta(x)=
+\begin{cases}
+x^2/(2\eta), & |x|\le\eta/2,\\
+|x|/2-\eta/8, & |x|\ge\eta/2.
+\end{cases}
+$$
+Over states of rank at most $k$, the minimum of
+$\Delta_\eta$ equals
+$$
+m_\eta=
+\sum_{j>k}h_\eta(\lambda_j(\tau))
++k h_\eta(T/k).
+$$
+Furthermore, every such state satisfies
+$$
+\begin{aligned}
+\Delta_\eta(\sigma,\tau)-m_\eta
+&\ge b_\eta\bigl(\Delta(\sigma,\tau)-T\bigr),\\
+b_\eta&=\min\{T/(k\eta),1/2\}>0.
+\end{aligned}
+$$
+
+Consequently, every global minimizer of the smoothed
+envelope is trace-distance optimal.
+
+If $T/k\le\eta/2$, the unique smoothed minimizer is $C_*$.
+
+If $T/k>\eta/2$, the set of smoothed minimizers consists
+precisely of the states
+$$
+P\tau P+R\in\OptSet,\qquad R\succeq(\eta/2)P.
+$$
+The same statements hold under the exact-rank constraint.
+\end{proposition}
+
+\begin{proof}
+Let $X=\tau-\sigma$ have eigenvalues
+$x_1\ge\cdots\ge x_d$.
+Writing $D=I/2+Y$, the scalar part of the linear payoff
+vanishes because $\Tr X=0$.
+
+Pinching $Y$ in an eigenbasis of $X$ preserves feasibility
+and cannot increase its Frobenius norm.
+Scalar maximization over $|y|\le1/2$ therefore gives
+$$
+\Delta_\eta(\sigma,\tau)=\sum_{i=1}^d h_\eta(x_i).
+$$
+
+For $i\le d-k$, the leading $(i+k)$-dimensional spectral
+subspace of $\tau$ intersects $\ker\sigma$ in a subspace
+of dimension at least $i$.
+The min--max principle consequently implies
+$$
+x_i\ge\lambda_{i+k}(\tau)\ge0.
+$$
+
+Set
+$$
+S=\sum_{i\le d-k}x_i\ge T,\qquad
+B=\sum_{i>d-k}\max(x_i,0).
+$$
+As $\Tr X=0$, we have
+$$
+\Delta(\sigma,\tau)=S+B
+$$
+and
+$$
+\sum_{i>d-k}|x_i|=S+2B.
+$$
+
+Convexity, evenness and monotonicity of $h_\eta$ on
+the nonnegative half-line yield
+$$
+\begin{aligned}
+\Delta_\eta
+&\ge\sum_{j>k}h_\eta(\lambda_j)
++k h_\eta((S+2B)/k)\\
+&\ge m_\eta+h_\eta'(T/k)(S+2B-T)\\
+&\ge m_\eta+b_\eta(\Delta-T).
+\end{aligned}
+$$
+
+The state $C_*$ attains $m_\eta$.
+The displayed inequality then implies that every global
+smoothed minimizer satisfies $\Delta=T$.
+Thus $\sigma=P\tau P+R\in\OptSet$.
+
+For such a state, equality reduces to Jensen equality
+for the $k$ nonnegative eigenvalues of $R$ on $\ran P$,
+whose mean equals $T/k$.
+
+When $T/k<\eta/2$, strict convexity at the mean forces
+all eigenvalues to equal their mean.
+When $T/k>\eta/2$, they must all belong to the affine
+part $[\eta/2,\infty)$.
+At $T/k=\eta/2$, the latter condition again forces
+all eigenvalues to be equal.
+
+This proves the stated characterization.
+\end{proof}
+
+\begin{remark}[Value optimality versus stationarity]
+The uniform smoothing bias $\eta d/8$ controls
+objective values, not displacement of global minimizers.
+
+The preceding proposition does not imply that every
+stationary point is globally optimal or that a restricted
+ansatz contains a smoothed optimizer.
+
+For instance, choose a rank-$k$ projector $P'\ne P$
+onto a different selection of eigenvectors of $\tau$,
+and put $T'=1-\Tr(P'\tau)>T$.
+The state
+$$
+\sigma'=P'\tau P'+(T'/k)P'
+$$
+has trace distance $T'$ but is stationary for the
+smoothed objective on $\mathcal M_k$:
+the optimal smoothed effect is block diagonal and
+scalar on $\ran P'$, hence its tangent projection vanishes.
+
+Stage~2 therefore provides a separate locally certified
+refinement mechanism rather than a necessary correction
+of an unavoidable smoothing error.
+\end{remark}
+
+
+\subsection{A Common Estimate for the Normal Component}
+
+\begin{lemma}[Normal component of a secant]
+\label{lem:normal_audit}
+Let $\sigma\in\mathcal M_k$,
+$\rho=\Pi_{\OptSet}(\sigma)$,
+$L=\normF{\sigma-\rho}^2$,
+$C\in\OptSet$, and
+$e=\sigma-C$.
+Put
+$$
+r=\normF e,\qquad Q=I-P_\sigma,\qquad
+A_k=\sqrt{1+1/k}.
+$$
+Writing $e^\perp=e-\mathcal P_{T_\sigma}e$, one has
+$$
+\normF{e^\perp}\le A_k\sqrt L\,r/a.
+$$
+If $C\succeq a_C P$ with $a_C>0$, one also has
+$$
+\normF{e^\perp}\le A_k r^2/a_C.
+$$
+\end{lemma}
+
+\begin{proof}
+Put $N=QCQ\succeq0$.
+As $\Tr e=0$ and $Q\sigma=0$,
+$$
+e^\perp=\frac{\Tr N}{k}P_\sigma-N.
+$$
+Orthogonality and positivity imply
+$$
+\normF{e^\perp}\le A_k\Tr N.
+$$
+
+Since $\rho^2\succeq a^2P$,
+$$
+a\normF{QP}\le\normF{Q\rho}\le\sqrt L.
+$$
+Similarly, $\normF{QC}\le r$, and
+$a_C\normF{QP}\le r$ under the additional assumption.
+
+Consequently
+$$
+\begin{aligned}
+\Tr N
+&=\operatorname{Re}\Tr((QP)^\dagger QC)\\
+&\le\normF{QP}\normF{QC}.
+\end{aligned}
+$$
+Substitution proves both estimates.
+\end{proof}
+
+
+\begin{corollary}[An enlarged PL tube]
+\label{cor:enlarged_pl_tube}
+For the set-distance objective
+$L=\mathcal L_{\mathrm{set}}(\sigma)$,
+$$
+\normF{\grad\mathcal L_{\mathrm{set}}}^2
+\ge4L\left(1-\frac{(1+1/k)L}{a^2}\right).
+$$
+In particular, for any $0<\delta\le a/2$, the sublevel
+$L<\delta^2$ admits the uniform PL constant
+$$
+\mu_{\mathrm{PL}}(\delta)
+=2\left(1-\frac{(1+1/k)\delta^2}{a^2}\right)
+\ge1.
+$$
+\end{corollary}
+
+\begin{proof}
+Apply Lemma~\ref{lem:normal_audit} with $C=\rho$.
+Then $r^2=L$ and
+$$
+\normF{e^\perp}^2\le(1+1/k)L^2/a^2.
+$$
+Using the orthogonal decomposition of $e$ and
+$\grad\mathcal L_{\mathrm{set}}=2\mathcal P_{T_\sigma}e$
+gives the result.
+
+Rank preservation, positive invariance and exponential
+decay follow by the same continuation argument as in
+Theorem~\ref{thm:pl_inequality}.
+\end{proof}
+
+
+\subsection{A Larger Continuous-Flow Basin for Locking}
+
+\begin{proposition}[A larger attraction ball]
+\label{prop:flow_ball_audit}
+Let
+$$
+F=\mathcal J_{\mathrm{lock}},\qquad
+v=\mu_{\mathrm{ent}}>0,
+$$
+and put
+$$
+\alpha=\min(1,v),\qquad
+B_k=\sqrt{(1+v)(1+1/k)}.
+$$
+For every $0<R<a/B_k$, the ball
+$$
+\normF{\sigma-C_*}<R
+$$
+on $\mathcal M_k$ is positively invariant under
+$\dot\sigma=-\grad F$.
+
+On this ball,
+$$
+\normF{\grad F}^2\ge2\mu_R F,
+$$
+where
+$$
+\mu_R=2\alpha(1-B_kR/a)^2.
+$$
+\end{proposition}
+
+\begin{proof}
+Let $e=\sigma-C_*$,
+$r=\normF e$,
+$\rho=\Pi_{\OptSet}(\sigma)$,
+$Z=\sigma-\rho$, and
+$L=\normF Z^2$.
+
+The ambient gradient of $F$ is
+$$
+G=2(Z+vPeP).
+$$
+
+The orthogonal splitting into the leading block and
+its complement gives $F\ge\alpha r^2$.
+
+The characterization of the Euclidean projection gives
+$$
+\langle Z,\rho-C_*\rangle_{\mathrm F}\ge0.
+$$
+Therefore
+$$
+\langle G,e\rangle_{\mathrm F}\ge2F.
+$$
+
+Furthermore,
+$$
+\normF G\le2\sqrt{1+v}\sqrt F.
+$$
+
+From Lemma~\ref{lem:normal_audit} and $L\le F$,
+$$
+\begin{aligned}
+\langle\grad F,e\rangle_{\mathrm F}
+&=\langle G,e-e^\perp\rangle_{\mathrm F}\\
+&\ge2F(1-B_k r/a).
+\end{aligned}
+$$
+
+By Cauchy--Schwarz and $r^2\le F/\alpha$,
+the claimed PL inequality follows when $r>0$.
+At $r=0$ it is immediate.
+
+Along the continuous gradient flow,
+$$
+\frac{d}{dt}r^2
+\le-4\alpha(1-B_kR/a)r^2.
+$$
+
+This proves positive invariance, while
+$$
+s_k(\sigma)\ge a+T/k-R>0
+$$
+prevents rank collapse.
+Compactness and local Lipschitz continuity of the vector
+field guarantee global forward existence.
+\end{proof}
+
+
+\subsection{Explicit Discrete Contraction for Spectral Retraction}
+
+\begin{proposition}[A sufficient discrete step test]
+\label{prop:retraction_audit}
+For $h\in(0,1/3]$, let
+$$
+A=\sigma-h\grad F(\sigma).
+$$
+Consider the retraction retaining the $k$ largest
+eigenvalues of $A$, flooring them at
+$\epsilon_{\mathrm{eig}}\ge0$, and normalizing their
+sum to one.
+
+Use one of the following choices:
+\begin{enumerate}
+\item $F=\mathcal L_{\mathrm{set}}$,
+$C=\Pi_{\OptSet}(\sigma)$, $a_C=a$, $M=2$;
+\item $F=\mathcal J_{\mathrm{lock}}$ with
+$\mu_{\mathrm{ent}}=1$,
+$C=C_*$, $a_C=a+T/k$, $M=4$.
+\end{enumerate}
+
+Suppose $r=\normF{\sigma-C}\le R$, and define
+$$
+b=a_C-(1+hM)R,
+$$
+$$
+q=
+\sqrt{(1-2h)^2+(1+1/k)R^2/a_C^2}
++\frac{h^2M^2R}{2b}.
+$$
+
+If $b>\epsilon_{\mathrm{eig}}$ and $q<1$,
+then the update preserves rank and the new distance
+satisfies $r_+\le qr$.
+
+In the first case the distance is recomputed using
+the new nearest point, so that
+$$
+\mathcal L_{\mathrm{set}}(\sigma_+)
+\le q^2\mathcal L_{\mathrm{set}}(\sigma).
+$$
+
+In the second case this is contraction of the
+distance to $C_*$, not necessarily one-step monotonicity
+of $\mathcal J_{\mathrm{lock}}$.
+\end{proposition}
+
+\begin{proof}
+Write $e=\sigma-C$ and
+$\rho=\Pi_{\OptSet}(\sigma)$.
+
+In the first case put $W=0$.
+In the second case put $W=P(\sigma-\rho)P$.
+
+In both cases,
+$$
+\nabla F=2(e+W),\qquad
+\normF W\le r,
+$$
+and
+$$
+\langle e,W\rangle_{\mathrm F}\ge\normF W^2.
+$$
+
+For the second case the final inequality follows from
+the projection inequality
+$$
+\langle\sigma-\rho,\rho-C_*\rangle_{\mathrm F}\ge0
+$$
+and the support of $\rho-C_*$.
+
+Therefore $\normF{\grad F}\le Mr$ and
+$$
+\begin{aligned}
+\normF{(1-2h)e-2hW}^2
+&\le(1-2h)^2r^2\\
+&\quad-4h(1-3h)\normF W^2\\
+&\le(1-2h)^2r^2.
+\end{aligned}
+$$
+
+The tangent part of $A-C$ is the tangent projection
+of this vector, while the normal part is $e^\perp$.
+
+By Lemma~\ref{lem:normal_audit},
+$$
+\normF{A-C}
+\le r\sqrt{(1-2h)^2+(1+1/k)R^2/a_C^2}.
+$$
+
+In the splitting induced by $P_\sigma$, write
+$$
+A=
+\begin{pmatrix}
+D&B\\
+B^\dagger&0
+\end{pmatrix}.
+$$
+
+Weyl's inequality and the step bound imply
+$$
+D\succeq bI,\qquad
+2\normF B^2\le h^2M^2r^2.
+$$
+
+The Schur complement is
+$-B^\dagger D^{-1}B\preceq0$.
+Hence $A$ has exactly $k$ positive eigenvalues,
+all at least $b$ by interlacing.
+
+The eigenvalue floor is therefore inactive.
+
+Since
+$$
+A+\diag(0,B^\dagger D^{-1}B)\succeq0,
+$$
+the negative part of $A$ obeys
+$$
+\begin{aligned}
+t:=\Tr A_-
+&\le\Tr(B^\dagger D^{-1}B)\\
+&\le h^2M^2r^2/(2b).
+\end{aligned}
+$$
+
+As $\Tr A=1$, the retracted state is
+$\sigma_+=A_+/(1+t)$.
+
+Projection onto the PSD cone is nonexpansive and
+$C\succeq0$, whence
+$$
+\begin{aligned}
+r_+
+&\le\normF{\sigma_+-C}\\
+&\le\normF{A_+-C}+t\normF{\sigma_+}\\
+&\le\normF{A-C}+t\\
+&\le qr.
+\end{aligned}
+$$
+\end{proof}
+
+For the three-qubit experiment, with
+$\epsilon_{\mathrm{eig}}=10^{-14}$,
+the first test at $h=0.08$ and the original
+$R=\delta_0\simeq0.051536$ gives
+$b\simeq0.20235$ and $q\simeq0.87709$.
+
+The second test at $h=0.12$ and $R=0.10$
+gives $b\simeq0.12679$ and $q\simeq0.97191$.
+
+The observed switching distance $0.097182$
+satisfies the second test.
+These are exact-arithmetic sufficient conditions
+evaluated at the model parameters, not floating-point
+error bounds or guarantees that Stage~1 will pass
+the test.
+
+
+\subsection{Curvature of the Trace-Distance Loss}
+
+\begin{proposition}[Transverse trace-distance curvature]
+\label{prop:curvature_audit}
+Let $\tau\succ0$ and let $\sigma_*$ be an
+eigenbasis-aligned interior optimizer as in
+Proposition~\ref{prop:gda_instability},
+with $s_i=\lambda_i+r_i$ and $r_i>0$.
+
+At $\sigma_*$ the trace loss is smooth.
+The Riemannian Hessian in either normalized real
+transverse mode of the pair $i\le k<j$
+for the embedded Frobenius metric has eigenvalue
+$$
+H^\Delta_{ij}
+=\frac{\lambda_i-\lambda_j}{s_i(r_i+\lambda_j)}.
+$$
+
+The differential of retracted gradient descent
+with step $h$ on the corresponding mode is
+$1-hH^\Delta_{ij}$.
+
+In particular, oscillatory instability is possible
+entirely within the smooth region.
+\end{proposition}
+
+\begin{proof}
+In the notation of Proposition~\ref{prop:gda_instability},
+$\sigma'(0)=s_iE_0$.
+
+The optimal unsmoothed effect near the optimizer is
+the positive spectral projector of $\tau-\sigma$.
+
+Differentiating this projector on the two separated
+spectral blocks gives the first-order change
+$$
+-\frac{\vartheta s_i}{r_i+\lambda_j}E_0.
+$$
+
+The derivative of the tangent projection of the
+fixed effect $I-P$ along the rotation is $E_0$,
+as follows from
+$$
+P_{\sigma(\vartheta)}
+=P+\vartheta E_0+\mathcal O(\vartheta^2).
+$$
+
+The trace gradient is the negative tangent projection
+of the optimal effect, and vanishes at $\sigma_*$.
+
+Its derivative is therefore
+$$
+\begin{aligned}
+\left(\frac{s_i}{r_i+\lambda_j}-1\right)E_0
+&=H^\Delta_{ij}\sigma'(0).
+\end{aligned}
+$$
+
+The same calculation holds for the second real mode.
+
+A first-order retraction has identity differential
+in the step variable at zero, giving the asserted
+multiplier.
+\end{proof}
+
+At $C_*$ in the three-qubit experiment, the largest
+transverse Hessian eigenvalue is approximately $76.1814$.
+Thus the upper endpoint of linear transverse stability is
+$$
+2/76.1814\simeq0.02625.
+$$
+
+A step of $0.08$ exceeds this endpoint.
+This local stability test does not by itself prove
+the existence of a particular nonlinear limiting orbit.
+
+
+\begin{remark}[Checking a proposed crossing mechanism]
+For an observed trace-gradient step, put
+$A(u)=\sigma+uV$, $0\le u\le1$, with $V$ tangent,
+and let $n(u)=\Tr(A(u)_-)$.
+
+Define
+$$
+M(u)=P(A(u)-(1+n(u))\tau)P.
+$$
+
+If both endpoint matrices $M(0),M(1)$ are positive
+definite on $\ran P$, then so is $M(u)$.
+
+Indeed, $n(u)$ is convex because it is a maximum of
+affine functions $-\Tr(D A(u))$ over effects $D$.
+Consequently $M(u)$ is matrix concave.
+
+The compression of $A(u)$ to $\ran P$ is strictly
+positive, whereas the compression to $\ker\sigma$
+is zero. Hence there are exactly $k$ positive
+eigenvalues, all at least $a$.
+
+For an eigenvalue floor below $a$, the retraction is
+$$
+S(u)=\frac{A(u)_+}{1+n(u)}
+$$
+and
+$$
+P(S(u)-\tau)P\succeq\frac{M(u)}{1+n(u)}.
+$$
+
+Consequently $\tau-S(u)$ has at least $k$ strictly
+negative eigenvalues and, since $\tau\succ0$ and
+$\rank S(u)=k$, at least $d-k$ strictly positive ones.
+
+The entire retracted arc stays in the smooth region.
+
+In the independent numerical check using the six
+seeds $3000+17s$, $s=0,\ldots,5$, with positive
+leading amplitudes $v_1[011],v_2[001]$, from steps
+$50$ through $79$ the minimum eigenvalues on $\ran P$
+of the two endpoint tests were approximately
+$0.01023$ and $0.01030$, respectively.
+
+This is a numerical diagnostic rather than an
+interval-arithmetic verification of the trajectories.
+\end{remark}
