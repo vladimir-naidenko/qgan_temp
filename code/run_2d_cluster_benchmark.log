@@ -1,0 +1,19 @@
+
+[*] 2x3 Frustrated J1-J2 Heisenberg Cluster (m=6, d=64, J1=1.0, J2=0.5, hz=0.5):
+    E1(Exact ED)            = -10.711545
+    E1(2D Plaquette-And.)   = -12.499427  (gap = 1.7879)
+    E1(Naive Bond-And.)     = -27.013322  (gap = 16.3018)
+    beta = 0.25: log Z_exact = 4.8324, log Z_GB = 4.6677 (best grid beta_var = 0.251)
+
+==============================================================================
+Ancillas   Rank K   Bond (floor)     Plaquette (floor)  Exact ED T_K  
+------------------------------------------------------------------------------
+a = 0      K = 1    0.0000           0.7862             0.8840        
+a = 1      K = 2    0.0000           0.5724             0.8134        
+a = 2      K = 4    0.0000           0.1448             0.7126        
+a = 3      K = 8    0.0000           0.0000             0.5588        
+==============================================================================
+
+    -> Temperature grid max beta (>0 / >=0.20): Plaquette = (0.45 / 0.42), Bond = (0.16 / 0.15)
+[OK] Saved figure: 'heisenberg_2d_screening.pdf'
+[OK] Saved figure: 'heisenberg_2d_screening.png'

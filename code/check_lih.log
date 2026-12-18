@@ -1,0 +1,7 @@
+[OK] Y_D: min_eig = 2.346e-12 (shift delta = 2.35e-12)
+[OK] Y_Q: min_eig = 5.070e-12 (shift delta = 5.07e-12)
+[OK] Y_G: min_eig = 3.061e-11 (shift delta = 3.06e-11)
+[OK] E_HF       = -7.862024 Ha
+[OK] E_1(FCI)   = -7.881242 Ha
+[OK] E_dual     = -7.881294 Ha (upper bound E_FCI - E_dual = 0.0525 mHa)
+[SUCCESS] Independent verification of lih_2rdm_certificate.npz passed!

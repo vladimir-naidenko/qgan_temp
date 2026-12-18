@@ -1,0 +1,40 @@
+[*] Target Gibbs state initialized: d = 8, k = 2, T_2 = 0.025308
+[*] Simulating Panel (a): Retracted Riemannian gradient descent & curvature checks...
+    -> Enlarged tube delta_0 = 0.13107 (delta_0^2 = 0.01718): empirical min PL ratio = 1.9149
+    -> Discrete retraction test (h=0.08, R=0.05154): b=0.20235, q=0.87709
+    -> Final mean L_set = 2.015e-12; Delta subgrad (eta=0.08) = 6.293e-04, (eta=0.02) = 8.416e-08
+    -> Endpoint smooth-arc test (t=50..79, eta=0.08): min eig M(0)=0.01038, M(1)=0.01045
+[*] Simulating Panel (b): Genuine qGAN minimax dynamics & adaptive locking...
+    -> Stage 1 theory check: eta_D=0.05, rho_in=0.0148, L_env=82.08, alpha_G=0.003 <= bound=0.006092
+    -> Alternating GDA (0.32, 0.16) range (t>=50): [0.0394, 0.2985]
+    -> Adaptive locking at t = 91: leakage = 0.014883, ||P_2 D P_2||_F = 0.61486, J_lock = 0.009555, ||sigma - sigma_center||_F = 0.097182 (< R_flow_ball=0.15134)
+    -> Stage 2 entered orig PL tube at t = 94, quad ball at t = 101, U_{c_0} at t = 101
+    -> Stage 2 sublevel check: r_0=0.006327, c_0=4.003e-05, emp_min_PL=2.0000 >= mu_lock=0.3333
+    -> Discrete Stage 2 retraction test (h=0.12, R=0.1): b=0.12679, q=0.97191
+    -> Final Stage 2 Delta = 0.025308, ||sigma - sigma_center||_F = 1.41e-15
+    -> Control #1 (Stage 1 no lock): final Delta=0.025581, range(t>=150)=[0.0256, 0.0373]
+    -> Control #2 (Direct Stage 2 from sigma_0): reached |Delta-T2|<1e-6 at t=28, final ||sigma-sigma_center||_F=1.09e-15
+    -> Control #4 (Oracle/projection calls, 220 outer steps): Alt-GDA=(220 D-proj, 220 G-grad); Two-Timescale+Lock=(3680 D-proj, 91 G-grad, 129 Stage2)
+[*] Computing Panel (c): First-principles LiH (STO-3G, m=8, N_elec=4) 2-RDM SDP...
+[OK] Saved 2-RDM certificate archive: 'lih_2rdm_certificate.npz'
+    -> LiH STO-3G (m=8, N_elec=4, R=1.595 A) solved in 30.98 s:
+       E_HF      = -7.862024 Ha
+       E_1(FCI)  = -7.881242 Ha
+       E_dual    = -7.881294 Ha  (cert. LB; upper bound E_FCI - E_dual = 0.053 mHa)
+
+========================================================================
+Ancillas (a)   Rank (K)   Dual-Cert. Bound (floor)   Exact FCI Floor   
+------------------------------------------------------------------------
+a = 0          K = 1      T_K >= 0.9200               T_K = 0.9230        
+a = 1          K = 2      T_K >= 0.8400               T_K = 0.8543        
+a = 2          K = 4      T_K >= 0.6801               T_K = 0.7169        
+a = 3          K = 8      T_K >= 0.3602               T_K = 0.4943        
+========================================================================
+
+       ADMM r_prim = 1.26e-05, primal-dual obj diff = 6.52e-06 Ha
+       Numeric margins: delta_(D,Q,G)=(2.3e-12,5.1e-12,3.1e-11), delta_rem=8.7e-11, delta_tr=3.7e-14
+[*] Generating publication figure: 'convergence_comparison.pdf'...
+[OK] Saved figure: 'convergence_comparison.pdf'
+[OK] Saved figure: 'convergence_comparison.png'
+
+[SUCCESS] Script execution completed successfully!
