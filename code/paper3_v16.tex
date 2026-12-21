@@ -142,10 +142,10 @@ Recall from~\cite{Naidenko2026geom} the $C^1$-smooth set-distance objective $\ma
     \mathcal L_{\mathrm{set}}(\sigma) = \min_{\rho_* \in \OptSet} \normF{\sigma - \rho_*}^2 = \normF{\sigma - \Pi_{\OptSet}(\sigma)}^2,
 \end{equation}
 where $\Pi_{\OptSet}(\sigma) = P_k \tau P_k + R_*(\sigma)$ is the unique Euclidean projection of $\sigma$ onto the compact convex body $\OptSet$, with ambient gradient $\nabla \mathcal L_{\mathrm{set}}(\sigma) = 2\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr)$ and embedded Riemannian gradient
-\begin{equation}
+\begin{multline}
     \label{eq:riemannian_grad}
-    \grad \mathcal L_{\mathrm{set}}(\sigma) = \mathcal P_{T_\sigma}\bigl(\nabla \mathcal L_{\mathrm{set}}(\sigma)\bigr) = 2\,\mathcal P_{T_\sigma}\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr).
-\end{equation}
+    \grad \mathcal L_{\mathrm{set}}(\sigma) = \mathcal P_{T_\sigma}\bigl(\nabla \mathcal L_{\mathrm{set}}(\sigma)\bigr)\\ = 2\,\mathcal P_{T_\sigma}\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr).
+\end{multline}
 
 \begin{lemma}[Normal component of a secant]
 \label{lem:normal_audit}
@@ -177,10 +177,10 @@ Then:
         \|\grad \mathcal L_{\mathrm{set}}(\sigma)\|_{\mathrm{F}}^2 \ge 2\mu_{\mathrm{PL}}(\delta)\,\mathcal L_{\mathrm{set}}(\sigma),
     \end{equation}
     with the tube-uniform constant
-    \begin{equation}
+    \begin{multline}
         \label{eq:mu_pl_enlarged}
-        \mu_{\mathrm{PL}}(\delta) := 2\Bigl(1 - \frac{(1 + 1/k)\delta^2}{\lambda_k(\tau)^2}\Bigr) \ge 2\Bigl(1 - \frac{1+1/k}{4}\Bigr) \ge 1
-    \end{equation}
+        \mu_{\mathrm{PL}}(\delta) := 2\Bigl(1 - \frac{(1 + 1/k)\delta^2}{\lambda_k(\tau)^2}\Bigr)\\ \ge 2\Bigl(1 - \frac{1+1/k}{4}\Bigr) \ge 1
+    \end{multline}
     for all $k \ge 1$ (with strict inequality $\mu_{\mathrm{PL}}(\delta_0) > 1$ for $k \ge 2$, and $\mu_{\mathrm{PL}}(\delta) \to 2$ as $\delta \to 0$).
     \item The sublevel tube $\mathcal B_\delta(\OptSet)$ ($\delta \le \delta_0$) is strictly positively invariant under the continuous Riemannian gradient flow $\dot\sigma_t = -\grad \mathcal L_{\mathrm{set}}(\sigma_t)$: any trajectory initiated at $\sigma_0 \in \mathcal B_\delta(\OptSet)$ exists globally for all $t \ge 0$ inside $\mathcal M_k \cap \mathcal B_\delta(\OptSet)$ without rank collapse and contracts linearly to $\OptSet$:
     \begin{equation}
@@ -290,18 +290,18 @@ Let $\eta = \eta_D > 0$, $T := T_k(\tau) > 0$, and define
     h_\eta(x) = \begin{cases} x^2/(2\eta), & |x| \le \eta/2,\\ |x|/2 - \eta/8, & |x| \ge \eta/2. \end{cases}
 \]
 Over all states $\sigma \in \States$ with $\rank\sigma \le k$ (and likewise on $\mathcal M_k$), the minimum of $\Delta_\eta(\sigma, \tau)$ equals $m_\eta = \sum_{j>k} h_\eta(\lambda_j(\tau)) + k h_\eta(T/k)$, and every such state satisfies
-\begin{equation}
+\begin{multline}
     \label{eq:smoothed_opt_gap}
-    \Delta_\eta(\sigma, \tau) - m_\eta \ge b_\eta\bigl(\Delta(\sigma, \tau) - T\bigr), \quad b_\eta = \min\Bigl\{\frac{T}{k\eta},\; \frac{1}{2}\Bigr\} > 0.
-\end{equation}
+    \Delta_\eta(\sigma, \tau) - m_\eta \ge b_\eta\bigl(\Delta(\sigma, \tau) - T\bigr), \\ b_\eta = \min\Bigl\{\frac{T}{k\eta},\; \frac{1}{2}\Bigr\} > 0.
+\end{multline}
 Consequently, every global minimizer of $\Delta_\eta$ is trace-distance optimal ($\OptSet$). In particular, if $T/k \le \eta/2$, the unique smoothed minimizer is $\sigma_{\mathrm{center}}$, whereas if $T/k > \eta/2$, the smoothed minimizer set is $\{P_k\tau P_k + R \in \OptSet : R \succeq (\eta/2)P_k\}$.
 \end{proposition}
 
 \begin{proof}
 Let $X = \tau - \sigma$ have eigenvalues $x_1 \ge \dots \ge x_d$. Writing $D = \frac{1}{2}I + Y$ ($\Tr X = 0$) and pinching $Y$ in an eigenbasis of $X$ gives $\Delta_\eta(\sigma, \tau) = \sum_{i=1}^d h_\eta(x_i)$. For $i \le d-k$, intersecting the top $(i+k)$-eigenspace of $\tau$ with $\ker\sigma$ gives $x_i \ge \lambda_{i+k}(\tau) \ge 0$ by min--max. Setting $S = \sum_{i \le d-k} x_i \ge T$ and $B = \sum_{i > d-k}\max(x_i, 0)$, $\Tr X = 0$ yields $\Delta(\sigma, \tau) = S + B$ and $\sum_{i > d-k}|x_i| = S + 2B$. Convexity, evenness, and monotonicity of $h_\eta$ on $\mathbb R_+$ imply
-\[
-    \Delta_\eta \ge \sum_{j > k} h_\eta(\lambda_j(\tau)) + k h_\eta\Bigl(\frac{S + 2B}{k}\Bigr) \ge m_\eta + h_\eta'(T/k)(S + 2B - T) \ge m_\eta + b_\eta(\Delta - T).
-\]
+\begin{multline*}
+    \Delta_\eta \ge \sum_{j > k} h_\eta(\lambda_j(\tau)) + k h_\eta\Bigl(\frac{S + 2B}{k}\Bigr)\\ \ge m_\eta + h_\eta'(T/k)(S + 2B - T) \ge m_\eta + b_\eta(\Delta - T).
+\end{multline*}
 As $\sigma_{\mathrm{center}}$ attains $m_\eta$, \eqref{eq:smoothed_opt_gap} forces $\Delta(\sigma, \tau) = T$, so $\sigma = P_k\tau P_k + R \in \OptSet$. Equality reduces to Jensen equality for the $k$ eigenvalues of $R$ on $\ran P_k$ (whose mean is $T/k$), forcing all eigenvalues to equal $T/k$ when $T/k \le \eta/2$ (note $T/k = \eta/2$ joins the strict endpoint) and to lie in $[\eta/2, \infty)$ when $T/k > \eta/2$.
 \end{proof}
 
@@ -354,10 +354,10 @@ Assume $\tau \succ 0$ with $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau
     one obtains the ergodic stationarity bound $\min_{0 \le t < N_{\mathrm{iter}}}\|\nabla_\theta \Phi(\theta_t)\|_2 \le \bigl(\frac{1}{N_{\mathrm{iter}}}\sum_{t=0}^{N_{\mathrm{iter}}-1}\|\nabla_\theta \Phi(\theta_t)\|_2^2\bigr)^{1/2} = \mathcal O(N_{\mathrm{iter}}^{-1/2})$. (For comparison, Algorithm~1 of Lin, Jin, and Jordan~\cite{Lin2020} establishes $\mathcal O(N_{\mathrm{iter}}^{-1/4})$-rate $\varepsilon$-stationarity under simultaneous single-step updates with $\alpha_D = \Theta(1/L)$, $\alpha_G/\alpha_D = \Theta(\eta_D^2/L^2)$, whereas~\eqref{eq:fast_d}--\eqref{eq:slow_g} uses the updated discriminator $D_t^{(n_D)}$.)
 
     \item \textbf{Stage~2 (Enlarged Attraction Ball and Explicit Sublevel Contraction):} Put $B_k := \sqrt{(1 + \mu_{\mathrm{ent}})(1 + 1/k)}$ and $\alpha := \min\{1, \mu_{\mathrm{ent}}\}$. For every $0 < R < \lambda_k(\tau)/B_k$, the open ball $\{\sigma \in \mathcal M_k : \normF{\sigma - \sigma_{\mathrm{center}}} < R\}$ is strictly positively invariant under $\dot\sigma_t = -\grad\mathcal J_{\mathrm{lock}}(\sigma_t)$ without rank collapse, satisfying the PL inequality
-    \begin{equation}
+    \begin{multline}
         \label{eq:stage2_pl_ball}
-        \normF{\grad\mathcal J_{\mathrm{lock}}(\sigma)}^2 \ge 2\mu_R\,\mathcal J_{\mathrm{lock}}(\sigma), \qquad \mu_R := 2\alpha\Bigl(1 - \frac{B_k R}{\lambda_k(\tau)}\Bigr)^2,
-    \end{equation}
+        \normF{\grad\mathcal J_{\mathrm{lock}}(\sigma)}^2 \ge 2\mu_R\,\mathcal J_{\mathrm{lock}}(\sigma), \\ \mu_R := 2\alpha\Bigl(1 - \frac{B_k R}{\lambda_k(\tau)}\Bigr)^2,
+    \end{multline}
     and exponential decay $\mathcal J_{\mathrm{lock}}(\sigma_t) \le e^{-2\mu_R t}\mathcal J_{\mathrm{lock}}(\sigma_0)$ and $\normF{\sigma_t - \sigma_{\mathrm{center}}}^2 \le \alpha^{-1}\mathcal J_{\mathrm{lock}}(\sigma_t)$. Moreover, on the explicit sublevel set $\mathcal U_{c_0} := \{\sigma \in \mathcal M_k : \mathcal J_{\mathrm{lock}}(\sigma) < c_0\}$ with
     \begin{equation}
         \label{eq:stage2_constants}
@@ -380,10 +380,10 @@ For Part~2, let $e = \sigma - \sigma_{\mathrm{center}}$, $r = \normF{e} < R$, $\
 \begin{proposition}[Explicit discrete contraction test for spectral retraction]
 \label{prop:retraction_audit}
 For step size $h \in (0, 1/3]$, let $A = \sigma - h\grad F(\sigma)$ and let $\sigma_+$ be the retraction retaining the $k$ largest eigenvalues of $A$, flooring them at $\epsilon_{\mathrm{eig}} \ge 0$, and normalizing their sum to $1$. Choose either: (1) $F = \mathcal L_{\mathrm{set}}$, $C = \Pi_{\OptSet}(\sigma)$, $a_C = \lambda_k(\tau)$, $M = 2$; or (2) $F = \mathcal J_{\mathrm{lock}}$ with $\mu_{\mathrm{ent}} = 1$, $C = \sigma_{\mathrm{center}}$, $a_C = \lambda_k(\tau) + T_k(\tau)/k$, $M = 4$. Suppose $r = \normF{\sigma - C} \le R$, and define
-\[
-    b := a_C - (1 + hM)R, \qquad
+\begin{multline*}
+    b := a_C - (1 + hM)R, \\
     q := \sqrt{(1 - 2h)^2 + \frac{(1 + 1/k)R^2}{a_C^2}} + \frac{h^2 M^2 R}{2b}.
-\]
+\end{multline*}
 If $b > \epsilon_{\mathrm{eig}}$ and $q < 1$, then the update preserves rank $k$ and the new distance satisfies $r_+ \le q r$ (giving $\mathcal L_{\mathrm{set}}(\sigma_+) \le q^2 \mathcal L_{\mathrm{set}}(\sigma)$ in Case~1, and contraction of $\normF{\sigma - \sigma_{\mathrm{center}}}$ in Case~2).
 \end{proposition}
 
@@ -547,7 +547,7 @@ Three control comparisons clarify cost and role:
 \begin{itemize}
     \item \emph{Control~\#1 (Stage~1 without locking):} continuing Stage~1 alone for all $220$ steps stalls slowly at $\Delta_{219} = 0.025581$ ($\Delta \in [0.0256, 0.0373]$ over $t \ge 150$), confirming the operational need for Stage~2 refinement;
     \item \emph{Control~\#2 (Direct Stage~2 from $\sigma_0$):} when prior spectral access to $P_2$ is available from the outset, running Stage~2 directly from $\sigma_0$ reaches $|\Delta - T_2| < 10^{-6}$ in $t = 28$ steps (final error $1.09 \times 10^{-15}$);
-    \item \emph{Control~\#4 (Oracle/projection budget):} across $220$ outer steps, alternating GDA executes $(220\text{ }\Pi_{\AllEffects}\text{-proj},\; 220\text{ }\nabla_Y\text{-evals})$, whereas Two-Timescale + Locking executes $(3680\text{ }\Pi_{\AllEffects}\text{-proj},\; 91\text{ }\nabla_Y\text{-evals},\; 129\text{ Stage~2 steps})$.
+    \item \emph{Control~\#4 (Oracle/projection budget):} across $220$ outer steps, alternating GDA executes $(220\text{ }\Pi_{\AllEffects}\text{-proj},\; 220\text{ }\nabla_Y\text{-evals})$, whereas Two-Timescale + Locking executes ($3680\text{ }\Pi_{\AllEffects}\text{-proj},$\ $91\text{ }\nabla_Y\text{-evals},$\ $129\text{ Stage~2 steps}$).
 \end{itemize}
 
 \subsection{Macroscopic Screening of Molecular Active Spaces}
