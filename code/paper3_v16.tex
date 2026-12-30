@@ -142,10 +142,10 @@ Recall from~\cite{Naidenko2026geom} the $C^1$-smooth set-distance objective $\ma
     \mathcal L_{\mathrm{set}}(\sigma) = \min_{\rho_* \in \OptSet} \normF{\sigma - \rho_*}^2 = \normF{\sigma - \Pi_{\OptSet}(\sigma)}^2,
 \end{equation}
 where $\Pi_{\OptSet}(\sigma) = P_k \tau P_k + R_*(\sigma)$ is the unique Euclidean projection of $\sigma$ onto the compact convex body $\OptSet$, with ambient gradient $\nabla \mathcal L_{\mathrm{set}}(\sigma) = 2\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr)$ and embedded Riemannian gradient
-\begin{multline}
+\begin{equation}
     \label{eq:riemannian_grad}
-    \grad \mathcal L_{\mathrm{set}}(\sigma) = \mathcal P_{T_\sigma}\bigl(\nabla \mathcal L_{\mathrm{set}}(\sigma)\bigr)\\ = 2\,\mathcal P_{T_\sigma}\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr).
-\end{multline}
+    \grad \mathcal L_{\mathrm{set}}(\sigma) = \mathcal P_{T_\sigma}\bigl(\nabla \mathcal L_{\mathrm{set}}(\sigma)\bigr) = 2\,\mathcal P_{T_\sigma}\bigl(\sigma - \Pi_{\OptSet}(\sigma)\bigr).
+\end{equation}
 
 \begin{lemma}[Normal component of a secant]
 \label{lem:normal_audit}
@@ -177,10 +177,10 @@ Then:
         \|\grad \mathcal L_{\mathrm{set}}(\sigma)\|_{\mathrm{F}}^2 \ge 2\mu_{\mathrm{PL}}(\delta)\,\mathcal L_{\mathrm{set}}(\sigma),
     \end{equation}
     with the tube-uniform constant
-    \begin{multline}
+    \begin{equation}
         \label{eq:mu_pl_enlarged}
-        \mu_{\mathrm{PL}}(\delta) := 2\Bigl(1 - \frac{(1 + 1/k)\delta^2}{\lambda_k(\tau)^2}\Bigr)\\ \ge 2\Bigl(1 - \frac{1+1/k}{4}\Bigr) \ge 1
-    \end{multline}
+        \mu_{\mathrm{PL}}(\delta) := 2\Bigl(1 - \frac{(1 + 1/k)\delta^2}{\lambda_k(\tau)^2}\Bigr) \ge 2\Bigl(1 - \frac{1+1/k}{4}\Bigr) \ge 1
+    \end{equation}
     for all $k \ge 1$ (with strict inequality $\mu_{\mathrm{PL}}(\delta_0) > 1$ for $k \ge 2$, and $\mu_{\mathrm{PL}}(\delta) \to 2$ as $\delta \to 0$).
     \item The sublevel tube $\mathcal B_\delta(\OptSet)$ ($\delta \le \delta_0$) is strictly positively invariant under the continuous Riemannian gradient flow $\dot\sigma_t = -\grad \mathcal L_{\mathrm{set}}(\sigma_t)$: any trajectory initiated at $\sigma_0 \in \mathcal B_\delta(\OptSet)$ exists globally for all $t \ge 0$ inside $\mathcal M_k \cap \mathcal B_\delta(\OptSet)$ without rank collapse and contracts linearly to $\OptSet$:
     \begin{equation}
@@ -202,9 +202,9 @@ Then:
 For Item~1, let $\rho = \Pi_{\OptSet}(\sigma)$ and $Z = \sigma - \rho$ ($\normF{Z} < \delta$). Since $\rho \succeq \lambda_k(\tau)P_k$, Weyl's perturbation theorem gives $s_k(\sigma) \ge \lambda_k(\rho) - \normop{Z} > \lambda_k(\tau) - \delta$. Likewise, $(I - P_\sigma)\sigma = 0$ and $\rho|_{\ran P_k} \succeq \lambda_k(\tau)I_{\ran P_k}$ give $\normop{P_k(I - P_\sigma)} \le \lambda_k(\tau)^{-1}\normop{P_k\rho(I - P_\sigma)} = \lambda_k(\tau)^{-1}\normop{P_k(\rho - \sigma)(I - P_\sigma)} \le \normF{Z}/\lambda_k(\tau) < \delta/\lambda_k(\tau)$, which equals $\normop{P_\sigma - P_k}$ as both are rank-$k$ orthogonal projectors.
 
 For Item~2, applying Lemma~\ref{lem:normal_audit} with $C = \rho$ gives $r^2 = L := \mathcal L_{\mathrm{set}}(\sigma)$ and $\normF{e^\perp}^2 \le (1 + 1/k)L^2/\lambda_k(\tau)^2$. Using $\normF{\mathcal P_{T_\sigma}(Z)}^2 = L - \normF{e^\perp}^2$ and~\eqref{eq:riemannian_grad} immediately yields
-\begin{multline*}
-    \normF{\grad\mathcal L_{\mathrm{set}}(\sigma)}^2 \ge 4L\Bigl(1 - \frac{(1 + 1/k)L}{\lambda_k(\tau)^2}\Bigr)\\ \ge 2\mu_{\mathrm{PL}}(\delta)L
-\end{multline*}
+\[
+    \normF{\grad\mathcal L_{\mathrm{set}}(\sigma)}^2 \ge 4L\Bigl(1 - \frac{(1 + 1/k)L}{\lambda_k(\tau)^2}\Bigr) \ge 2\mu_{\mathrm{PL}}(\delta)L
+\]
 for $L < \delta^2 \le \lambda_k(\tau)^2/4$, where $1 + 1/k \le 2$ ensures $\mu_{\mathrm{PL}}(\delta) \ge 1$. For Item~3, $\frac{d}{dt}\mathcal L_{\mathrm{set}}(\sigma_t) = -\normF{\grad\mathcal L_{\mathrm{set}}(\sigma_t)}^2 \le 0$ keeps $\mathcal L_{\mathrm{set}}(\sigma_t) \le \mathcal L_{\mathrm{set}}(\sigma_0) < \delta^2$, so by Item~1 $s_k(\sigma_t) \ge \lambda_k(\tau) - \sqrt{\mathcal L_{\mathrm{set}}(\sigma_0)} > 0$ uniformly, precluding rank collapse on $\partial\mathcal M_k$ and yielding~\eqref{eq:linear_convergence}--\eqref{eq:trace_linear_convergence}.
 \end{proof}
 
@@ -290,18 +290,18 @@ Let $\eta = \eta_D > 0$, $T := T_k(\tau) > 0$, and define
     h_\eta(x) = \begin{cases} x^2/(2\eta), & |x| \le \eta/2,\\ |x|/2 - \eta/8, & |x| \ge \eta/2. \end{cases}
 \]
 Over all states $\sigma \in \States$ with $\rank\sigma \le k$ (and likewise on $\mathcal M_k$), the minimum of $\Delta_\eta(\sigma, \tau)$ equals $m_\eta = \sum_{j>k} h_\eta(\lambda_j(\tau)) + k h_\eta(T/k)$, and every such state satisfies
-\begin{multline}
+\begin{equation}
     \label{eq:smoothed_opt_gap}
-    \Delta_\eta(\sigma, \tau) - m_\eta \ge b_\eta\bigl(\Delta(\sigma, \tau) - T\bigr), \\ b_\eta = \min\Bigl\{\frac{T}{k\eta},\; \frac{1}{2}\Bigr\} > 0.
-\end{multline}
+    \Delta_\eta(\sigma, \tau) - m_\eta \ge b_\eta\bigl(\Delta(\sigma, \tau) - T\bigr), \quad b_\eta = \min\Bigl\{\frac{T}{k\eta},\; \frac{1}{2}\Bigr\} > 0.
+\end{equation}
 Consequently, every global minimizer of $\Delta_\eta$ is trace-distance optimal ($\OptSet$). In particular, if $T/k \le \eta/2$, the unique smoothed minimizer is $\sigma_{\mathrm{center}}$, whereas if $T/k > \eta/2$, the smoothed minimizer set is $\{P_k\tau P_k + R \in \OptSet : R \succeq (\eta/2)P_k\}$.
 \end{proposition}
 
 \begin{proof}
 Let $X = \tau - \sigma$ have eigenvalues $x_1 \ge \dots \ge x_d$. Writing $D = \frac{1}{2}I + Y$ ($\Tr X = 0$) and pinching $Y$ in an eigenbasis of $X$ gives $\Delta_\eta(\sigma, \tau) = \sum_{i=1}^d h_\eta(x_i)$. For $i \le d-k$, intersecting the top $(i+k)$-eigenspace of $\tau$ with $\ker\sigma$ gives $x_i \ge \lambda_{i+k}(\tau) \ge 0$ by min--max. Setting $S = \sum_{i \le d-k} x_i \ge T$ and $B = \sum_{i > d-k}\max(x_i, 0)$, $\Tr X = 0$ yields $\Delta(\sigma, \tau) = S + B$ and $\sum_{i > d-k}|x_i| = S + 2B$. Convexity, evenness, and monotonicity of $h_\eta$ on $\mathbb R_+$ imply
-\begin{multline*}
-    \Delta_\eta \ge \sum_{j > k} h_\eta(\lambda_j(\tau)) + k h_\eta\Bigl(\frac{S + 2B}{k}\Bigr)\\ \ge m_\eta + h_\eta'(T/k)(S + 2B - T) \ge m_\eta + b_\eta(\Delta - T).
-\end{multline*}
+\[
+    \Delta_\eta \ge \sum_{j > k} h_\eta(\lambda_j(\tau)) + k h_\eta\Bigl(\frac{S + 2B}{k}\Bigr) \ge m_\eta + h_\eta'(T/k)(S + 2B - T) \ge m_\eta + b_\eta(\Delta - T).
+\]
 As $\sigma_{\mathrm{center}}$ attains $m_\eta$, \eqref{eq:smoothed_opt_gap} forces $\Delta(\sigma, \tau) = T$, so $\sigma = P_k\tau P_k + R \in \OptSet$. Equality reduces to Jensen equality for the $k$ eigenvalues of $R$ on $\ran P_k$ (whose mean is $T/k$), forcing all eigenvalues to equal $T/k$ when $T/k \le \eta/2$ (note $T/k = \eta/2$ joins the strict endpoint) and to lie in $[\eta/2, \infty)$ when $T/k > \eta/2$.
 \end{proof}
 
@@ -354,10 +354,10 @@ Assume $\tau \succ 0$ with $\lambda_k(\tau) > \lambda_{k+1}(\tau)$ and $T_k(\tau
     one obtains the ergodic stationarity bound $\min_{0 \le t < N_{\mathrm{iter}}}\|\nabla_\theta \Phi(\theta_t)\|_2 \le \bigl(\frac{1}{N_{\mathrm{iter}}}\sum_{t=0}^{N_{\mathrm{iter}}-1}\|\nabla_\theta \Phi(\theta_t)\|_2^2\bigr)^{1/2} = \mathcal O(N_{\mathrm{iter}}^{-1/2})$. (For comparison, Algorithm~1 of Lin, Jin, and Jordan~\cite{Lin2020} establishes $\mathcal O(N_{\mathrm{iter}}^{-1/4})$-rate $\varepsilon$-stationarity under simultaneous single-step updates with $\alpha_D = \Theta(1/L)$, $\alpha_G/\alpha_D = \Theta(\eta_D^2/L^2)$, whereas~\eqref{eq:fast_d}--\eqref{eq:slow_g} uses the updated discriminator $D_t^{(n_D)}$.)
 
     \item \textbf{Stage~2 (Enlarged Attraction Ball and Explicit Sublevel Contraction):} Put $B_k := \sqrt{(1 + \mu_{\mathrm{ent}})(1 + 1/k)}$ and $\alpha := \min\{1, \mu_{\mathrm{ent}}\}$. For every $0 < R < \lambda_k(\tau)/B_k$, the open ball $\{\sigma \in \mathcal M_k : \normF{\sigma - \sigma_{\mathrm{center}}} < R\}$ is strictly positively invariant under $\dot\sigma_t = -\grad\mathcal J_{\mathrm{lock}}(\sigma_t)$ without rank collapse, satisfying the PL inequality
-    \begin{multline}
+    \begin{equation}
         \label{eq:stage2_pl_ball}
-        \normF{\grad\mathcal J_{\mathrm{lock}}(\sigma)}^2 \ge 2\mu_R\,\mathcal J_{\mathrm{lock}}(\sigma), \\ \mu_R := 2\alpha\Bigl(1 - \frac{B_k R}{\lambda_k(\tau)}\Bigr)^2,
-    \end{multline}
+        \normF{\grad\mathcal J_{\mathrm{lock}}(\sigma)}^2 \ge 2\mu_R\,\mathcal J_{\mathrm{lock}}(\sigma), \qquad \mu_R := 2\alpha\Bigl(1 - \frac{B_k R}{\lambda_k(\tau)}\Bigr)^2,
+    \end{equation}
     and exponential decay $\mathcal J_{\mathrm{lock}}(\sigma_t) \le e^{-2\mu_R t}\mathcal J_{\mathrm{lock}}(\sigma_0)$ and $\normF{\sigma_t - \sigma_{\mathrm{center}}}^2 \le \alpha^{-1}\mathcal J_{\mathrm{lock}}(\sigma_t)$. Moreover, on the explicit sublevel set $\mathcal U_{c_0} := \{\sigma \in \mathcal M_k : \mathcal J_{\mathrm{lock}}(\sigma) < c_0\}$ with
     \begin{equation}
         \label{eq:stage2_constants}
@@ -380,10 +380,10 @@ For Part~2, let $e = \sigma - \sigma_{\mathrm{center}}$, $r = \normF{e} < R$, $\
 \begin{proposition}[Explicit discrete contraction test for spectral retraction]
 \label{prop:retraction_audit}
 For step size $h \in (0, 1/3]$, let $A = \sigma - h\grad F(\sigma)$ and let $\sigma_+$ be the retraction retaining the $k$ largest eigenvalues of $A$, flooring them at $\epsilon_{\mathrm{eig}} \ge 0$, and normalizing their sum to $1$. Choose either: (1) $F = \mathcal L_{\mathrm{set}}$, $C = \Pi_{\OptSet}(\sigma)$, $a_C = \lambda_k(\tau)$, $M = 2$; or (2) $F = \mathcal J_{\mathrm{lock}}$ with $\mu_{\mathrm{ent}} = 1$, $C = \sigma_{\mathrm{center}}$, $a_C = \lambda_k(\tau) + T_k(\tau)/k$, $M = 4$. Suppose $r = \normF{\sigma - C} \le R$, and define
-\begin{multline*}
-    b := a_C - (1 + hM)R, \\
+\[
+    b := a_C - (1 + hM)R, \qquad
     q := \sqrt{(1 - 2h)^2 + \frac{(1 + 1/k)R^2}{a_C^2}} + \frac{h^2 M^2 R}{2b}.
-\end{multline*}
+\]
 If $b > \epsilon_{\mathrm{eig}}$ and $q < 1$, then the update preserves rank $k$ and the new distance satisfies $r_+ \le q r$ (giving $\mathcal L_{\mathrm{set}}(\sigma_+) \le q^2 \mathcal L_{\mathrm{set}}(\sigma)$ in Case~1, and contraction of $\normF{\sigma - \sigma_{\mathrm{center}}}$ in Case~2).
 \end{proposition}
 
@@ -531,9 +531,9 @@ In the canonical $N_{\mathrm{elec}}$-electron sector $\mathcal H_{N_{\mathrm{ele
 
 We benchmark Theorem~\ref{thm:pl_inequality} and Proposition~\ref{prop:curvature_audit} on the 3-qubit ($m=3, d=8$) open-boundary Heisenberg Gibbs target $\tau = e^{-\beta H}/Z_\beta$ ($\beta = 1.0$, Eq.~(2) of~\cite{Naidenko2026geom}) with canonical eigenvector phase fixing ($v_1[101], v_2[010] > 0$, setting each largest-magnitude component real positive), leading eigenvalues $\lambda_1 \approx 0.7126$, $\lambda_2 \approx 0.2621$, $\lambda_3 \approx 0.0131$, $\lambda_8 \approx 0.00024$, and $T_2(\tau) \approx 0.025308$. Starting from $6$ random initializations on $\mathcal M_2$, we execute retracted Riemannian gradient descent $\sigma_{t+1} = \mathcal R_{\mathcal M_2}(\sigma_t - \eta \grad\mathcal L_{\mathrm{set}}(\sigma_t))$ via~\eqref{eq:riemannian_proj} at $\eta = 0.08$, and compare against direct Riemannian subgradient descent on $\Delta(\sigma, \tau)$ at $\eta = 0.08$ and at the control step size $\eta = 0.02$.
 
-Within Theorem~\ref{thm:pl_inequality}'s enlarged invariant tube $\mathcal B_{\delta_0}$ ($\delta_0 = \lambda_2/2 \approx 0.13107$, $\delta_0^2 \approx 0.01718$), Figure~\ref{fig:numerics}(a) records an empirical minimum PL ratio $\mu_{\mathrm{PL}}^{\mathrm{emp}} = 1.9149$ across the sampled iterates. Moreover, Proposition~\ref{prop:retraction_audit}(1) at $h = 0.08$ and $R = 0.051536$ certifies exact discrete contraction ($b = 0.20235 > 10^{-14}$, $q = 0.87709 < 1$), yielding mean $\mathcal L_{\mathrm{set}}(\sigma_{79}) = 2.015 \times 10^{-12}$ alongside linear decay of $(\Delta_t - T_2)^2$ (plotted against the heuristic continuous-flow PL reference slope in Figure~\ref{fig:numerics}(a)).
+Within Theorem~\ref{thm:pl_inequality}'s enlarged invariant tube $\mathcal B_{\delta_0}$ ($\delta_0 = \lambda_2/2 \approx 0.13107$, $\delta_0^2 \approx 0.01718$), Figure~\ref{fig:numerics}(a) records an empirical minimum PL ratio $\mu_{\mathrm{PL}}^{\mathrm{emp}} = 1.9149$ across the sampled iterates (with empty-sample assertion enabled, consistent with $\mu_{\mathrm{PL}}(\delta_0) \ge 1$). Moreover, Proposition~\ref{prop:retraction_audit}(1) at $h = 0.08$ and $R = 0.051536$ certifies exact discrete contraction ($b = 0.20235 > 10^{-14}$, $q = 0.87709 < 1$), yielding mean $\mathcal L_{\mathrm{set}}(\sigma_{79}) = 2.015 \times 10^{-12}$ alongside linear decay of $(\Delta_t - T_2)^2$ (plotted against the heuristic continuous-flow PL reference slope in Figure~\ref{fig:numerics}(a)).
 
-For direct $\Delta$-descent at $\eta = 0.08$, $(\Delta_t - T_2)^2$ stalls at $6.293 \times 10^{-4}$; however, the smooth-arc endpoint test of Remark~\ref{rem:endpoint_arc} (Appendix~\ref{app:unaligned_gda}) over steps $t = 50\dots 79$ yields strictly positive minimum eigenvalues $\min\lambda(M(0)) = 0.01038 > 0$ and $\min\lambda(M(1)) = 0.01045 > 0$, confirming that these steps ($t = 50\dots 79$) remain inside the smooth domain of $\Delta$. By Proposition~\ref{prop:curvature_audit}, at $\sigma_{\mathrm{center}}$ the largest transverse Hessian eigenvalue is $H_{18}^\Delta \approx 76.1814$, placing the discrete stability limit at $2/H_{18}^\Delta \approx 0.02625 < 0.08$. Reducing the step size below this limit in the small-step control run ($\eta = 0.02 < 0.02625$) eliminates the curvature oscillation and descends cleanly to $(\Delta_{79} - T_2)^2 = 8.416 \times 10^{-8}$.
+For direct $\Delta$-descent at $\eta = 0.08$, $(\Delta_t - T_2)^2$ stalls at $6.293 \times 10^{-4}$; however, the smooth-arc endpoint test of Remark~\ref{rem:endpoint_arc} (Appendix~\ref{app:unaligned_gda}) over steps $t = 50\dots 79$ yields strictly positive minimum eigenvalues $\min\lambda(M(0)) = 0.01038 > 0$ and $\min\lambda(M(1)) = 0.01045 > 0$, confirming that these steps ($t = 50\dots 79$) remain inside the smooth domain of $\Delta$. By Proposition~\ref{prop:curvature_audit}, at $\sigma_{\mathrm{center}}$ the largest transverse Hessian eigenvalue is $H_{18}^\Delta \approx 76.1814$, placing the discrete stability limit at $2/H_{18}^\Delta \approx 0.02625 < 0.08$. Reducing the step size below this limit in Control~\#3 ($\eta = 0.02 < 0.02625$) eliminates the curvature oscillation and descends cleanly to $(\Delta_{79} - T_2)^2 = 8.416 \times 10^{-8}$.
 
 \subsection{Two-Timescale Stabilization and Control Benchmarks}
 
@@ -541,13 +541,13 @@ We simulate the adversarial game between a rank-$2$ Burer--Monteiro generator $\
 
 In Figure~\ref{fig:numerics}(b), alternating GDA ($1\text{ D-step} : 1\text{ G-step}$ with generator gradient $-2(D - \Tr(D\sigma)I)Y$ and $\alpha_D = 0.32$, $\alpha_G = 0.16$, ratio $0.50 \gg \frac{r_1 + \lambda_3}{2} \approx 0.0129$ in Remark~\ref{rem:riem_gda}, yielding $\det J_{\mathrm{alt, BM}}^{(1,3)} \approx 1.31 > 1$) exhibits persistent oscillations across $\Delta \in [0.0394, 0.2985]$ ($t \in [50, 219]$).
 
-Deploying the warm-started nested Two-Timescale protocol of Theorem~\ref{thm:two_timescale} ($n_D = 40$, $\alpha_D = 2.0$, $\eta_D = 0.05$, $\rho_{\mathrm{in}} = 0.90^{40} \approx 0.0148$, $\alpha_G = 0.003 \le 0.006092$, $\mu_{\mathrm{ent}} = 1.0$, with a $15$-step warmup $t \ge 15$ before enabling the locking check; note that $\alpha_D = 1/\eta_D = 20$ gives the single-step $\rho_{\mathrm{in}} = 0$ limit, whereas $(\alpha_D=2.0, n_D=40)$ illustrates multi-step warm-started tracking) triggers locking at $t = 91$ via the first branch of~\eqref{eq:locking_threshold} ($\Tr((I - P_2)\sigma_{91}) = 0.014883 \le 0.6 T_2$, $\normF{P_2 D_{91}^{(n_D)} P_2} = 0.61486$, $\mathcal J_{\mathrm{lock}}(\sigma_{91}) = 0.009555$, $\normF{\sigma_{91} - \sigma_{\mathrm{center}}} = 0.097182$). Although $\mathcal J_{\mathrm{lock}}(\sigma_{91}) > c_0 = 4.003 \times 10^{-5}$ ($r_0 = 0.006327$, $\mu_{\mathrm{lock}} = \frac{1}{3}$), the switching state already lies inside Theorem~\ref{thm:two_timescale}(2)'s enlarged flow ball ($0.097182 < R_{\mathrm{flow}} = \lambda_2/\sqrt{3} \approx 0.15134$) and passes the discrete contraction test of Proposition~\ref{prop:retraction_audit}(2) at $h = 0.12$, $R = 0.10$ ($b = 0.12679$, $q = 0.97191 < 1$). With single-step indexing, retracted Stage~2 descent enters the original tube $\mathcal B_{\delta_0^{\mathrm{orig}}}$ at $t = 94$, enters both $\{\normF{\sigma - \sigma_{\mathrm{center}}} < r_0\}$ and $\mathcal U_{c_0}$ at $t = 101$ (empirical minimum Stage~2 PL ratio $2.0000 \ge \mu_{\mathrm{lock}} = 0.3333$), and reaches $\sigma_{\mathrm{center}}$ to machine precision ($\normF{\sigma_{219} - \sigma_{\mathrm{center}}} = 1.41 \times 10^{-15}$, $\Delta = 0.025308$).
+Deploying the warm-started nested Two-Timescale protocol of Theorem~\ref{thm:two_timescale} ($n_D = 40$, $\alpha_D = 2.0$, $\eta_D = 0.05$, $\rho_{\mathrm{in}} = 0.90^{40} \approx 0.0148$, $\alpha_G = 0.003 \le 0.006092$, $\mu_{\mathrm{ent}} = 1.0$, with a $15$-step warmup $t \ge 15$ before enabling the locking check; note that $\alpha_D = 1/\eta_D = 20$ gives the single-step $\rho_{\mathrm{in}} = 0$ limit, whereas $(\alpha_D=2.0, n_D=40)$ illustrates multi-step warm-started tracking) triggers locking at $t = 91$ via the first branch of~\eqref{eq:locking_threshold} ($\Tr((I - P_2)\sigma_{91}) = 0.014883 \le 0.6 T_2$, $\normF{P_2 D_{91}^{(n_D)} P_2} = 0.61486$, $\mathcal J_{\mathrm{lock}}(\sigma_{91}) = 0.009555$, $\normF{\sigma_{91} - \sigma_{\mathrm{center}}} = 0.097182$). Although $\mathcal J_{\mathrm{lock}}(\sigma_{91}) > c_0 = 4.003 \times 10^{-5}$ ($r_0 = 0.006327$, $\mu_{\mathrm{lock}} = \frac{1}{3}$), the switching state already lies inside Theorem~\ref{thm:two_timescale}(2)'s enlarged flow ball ($0.097182 < R_{\mathrm{flow}} = \lambda_2/\sqrt{3} \approx 0.15134$) and passes the discrete contraction test of Proposition~\ref{prop:retraction_audit}(2) at $h = 0.12$, $R = 0.10$ ($b = 0.12679$, $q = 0.97191 < 1$). With single-step indexing (avoiding duplicate state logging at $t = 91$), retracted Stage~2 descent enters the original tube $\mathcal B_{\delta_0^{\mathrm{orig}}}$ at $t = 94$, enters both $\{\normF{\sigma - \sigma_{\mathrm{center}}} < r_0\}$ and $\mathcal U_{c_0}$ at $t = 101$ (empirical minimum Stage~2 PL ratio $2.0000 \ge \mu_{\mathrm{lock}} = 0.3333$), and reaches $\sigma_{\mathrm{center}}$ to machine precision ($\normF{\sigma_{219} - \sigma_{\mathrm{center}}} = 1.41 \times 10^{-15}$, $\Delta = 0.025308$).
 
 Three control comparisons clarify cost and role:
 \begin{itemize}
-    \item \emph{Stage~1 without locking:} continuing Stage~1 alone for all $220$ steps stalls slowly at $\Delta_{219} = 0.025581$ ($\Delta \in [0.0256, 0.0373]$ over $t \ge 150$), confirming the operational need for Stage~2 refinement;
-    \item \emph{Direct Stage~2 from $\sigma_0$:} when prior spectral access to $P_2$ is available from the outset, running Stage~2 directly from $\sigma_0$ reaches $|\Delta - T_2| < 10^{-6}$ in $t = 28$ steps (final error $1.09 \times 10^{-15}$);
-    \item \emph{Oracle/projection budget:} across $220$ outer steps, alternating GDA executes $220$ $\Pi_{\AllEffects}$-projections and $220$ $\nabla_Y$-evaluations, whereas Two-Timescale + Locking executes $3680$ $\Pi_{\AllEffects}$-projections, $91$ $\nabla_Y$-evaluations, and $129$ Stage~2 steps.
+    \item \emph{Control~\#1 (Stage~1 without locking):} continuing Stage~1 alone for all $220$ steps stalls slowly at $\Delta_{219} = 0.025581$ ($\Delta \in [0.0256, 0.0373]$ over $t \ge 150$), confirming the operational need for Stage~2 refinement;
+    \item \emph{Control~\#2 (Direct Stage~2 from $\sigma_0$):} when prior spectral access to $P_2$ is available from the outset, running Stage~2 directly from $\sigma_0$ reaches $|\Delta - T_2| < 10^{-6}$ in $t = 28$ steps (final error $1.09 \times 10^{-15}$);
+    \item \emph{Control~\#4 (Oracle/projection budget):} across $220$ outer steps, alternating GDA executes $(220\text{ }\Pi_{\AllEffects}\text{-proj},\; 220\text{ }\nabla_Y\text{-evals})$, whereas Two-Timescale + Locking executes $(3680\text{ }\Pi_{\AllEffects}\text{-proj},\; 91\text{ }\nabla_Y\text{-evals},\; 129\text{ Stage~2 steps})$.
 \end{itemize}
 
 \subsection{Macroscopic Screening of Molecular Active Spaces}
